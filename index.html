@@ -1,0 +1,2029 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tạp Hoá Tech Lỏ - Review & Shop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script src="data.js"></script>
+    <script>
+      let initialStoreData = window.storeData || {};
+      const backupData = localStorage.getItem("techStoreBackup");
+      if (backupData) {
+        try {
+          initialStoreData = JSON.parse(backupData);
+        } catch (e) {}
+      }
+
+      function formatBgImageUrl(val) {
+        if (!val) return "";
+        val = val.trim().replace(/\\/g, '/');
+        if (val.startsWith("url(") && val.endsWith(")")) {
+          return val;
+        }
+        return `url("${val}")`;
+      }
+
+      function formatProductImageUrl(val) {
+        if (!val) return "";
+        let cleaned = val.trim().replace(/\\/g, '/');
+        if (cleaned.startsWith("http://") || cleaned.startsWith("https://") || cleaned.startsWith("data:")) {
+          return cleaned;
+        }
+        return cleaned.split('/').map(segment => encodeURIComponent(segment)).join('/');
+      }
+      window.formatProductImageUrl = formatProductImageUrl;
+
+      // Khởi tạo các biến CSS cho Pattern nền
+      (function() {
+        const settings = initialStoreData.shopSettings || {};
+        let mode = settings.patternMode || "repeat";
+        const hasCustomPattern = !!(settings.patternLightUrl || settings.patternDarkUrl);
+        const configuredSize = settings.patternSize;
+        const basePatternSize = configuredSize ? parseInt(configuredSize, 10) : (hasCustomPattern ? 250 : 160);
+
+        // TỰ ĐỘNG PHÁT HIỆN THÔNG MINH (Smart Auto-detection):
+        // Nếu file dữ liệu cũ/bị cache trên GitHub Pages không có trường "patternMode", nhưng người dùng 
+        // đã nhập một kích thước lớn (>= 500px), hầu như chắc chắn đây là ảnh nền đơn cỡ lớn vừa vặn, không phải map họa tiết nhỏ.
+        // Ta tự động chuyển hướng sang chế độ "width100" (Vừa khít 100% chiều ngang) để bảo đảm hiển thị hoàn mỹ nhất.
+        if (mode === "repeat" && configuredSize && basePatternSize >= 500) {
+          mode = "width100";
+        }
+
+        // 1. Gán hình ảnh nền
+        if (settings.patternLightUrl) {
+          const formatted = formatBgImageUrl(settings.patternLightUrl);
+          document.documentElement.style.setProperty('--bg-pattern-light', formatted);
+        }
+        if (settings.patternDarkUrl) {
+          const formatted = formatBgImageUrl(settings.patternDarkUrl);
+          document.documentElement.style.setProperty('--bg-pattern-dark', formatted);
+        }
+
+        // 2. Định nghĩa chi tiết các thông số nền dựa theo chế độ (Mode)
+        let bgSize = "";
+        let bgRepeat = "repeat";
+        let bgAttachment = "fixed";
+        let bgPosition = "center top";
+
+        if (mode === "cover") {
+          bgSize = "cover";
+          bgRepeat = "no-repeat";
+          bgAttachment = "fixed";
+          bgPosition = "center center";
+        } else if (mode === "width100") {
+          bgSize = "100% auto";
+          bgRepeat = "repeat-y"; // Chỉ lặp theo chiều dọc, tuyệt đối không lặp ngang để xóa ranh giới lằn dọc xấu xí!
+          bgAttachment = "scroll"; // Cuộn mượt theo trang
+          bgPosition = "center top";
+        } else { // repeat mode (Lặp lại liên tục dạng tile)
+          bgRepeat = "repeat";
+          bgAttachment = "fixed";
+          bgPosition = "center top";
+        }
+
+        if (bgSize) {
+          document.documentElement.style.setProperty('--bg-pattern-size', bgSize);
+        } else {
+          // Khởi tạo kích thước mặc định cho chế độ lặp
+          document.documentElement.style.setProperty('--bg-pattern-size', `${basePatternSize}px`);
+        }
+        document.documentElement.style.setProperty('--bg-pattern-repeat', bgRepeat);
+        document.documentElement.style.setProperty('--bg-pattern-attachment', bgAttachment);
+        document.documentElement.style.setProperty('--bg-pattern-position', bgPosition);
+
+        // 3. Cơ chế tự động bù trừ tỷ lệ zoom dpr cực nhanh (Chỉ áp dụng với chế độ lặp - repeat)
+        const initialDPR = window.devicePixelRatio || 1;
+        function updateBackgroundZoomCompensation() {
+          if (mode !== "repeat") return; // Các chế độ fit toàn màn hình không dùng pixel tĩnh, ko cần dpr bù trừ
+          const currentDPR = window.devicePixelRatio || 1;
+          const compensationFactor = initialDPR / currentDPR;
+          const adjustedSize = basePatternSize * compensationFactor;
+          document.documentElement.style.setProperty('--bg-pattern-size', `${adjustedSize}px`);
+        }
+
+        updateBackgroundZoomCompensation();
+        window.addEventListener('resize', updateBackgroundZoomCompensation);
+        setInterval(updateBackgroundZoomCompensation, 2000);
+      })();
+      const themeColorName =
+        initialStoreData.shopSettings?.themeColor || "indigo";
+
+      const themeColors = {
+        orange: {
+          50: "#fff7ed",
+          100: "#ffedd5",
+          200: "#fed7aa",
+          300: "#fdba74",
+          400: "#fb923c",
+          500: "#f97316",
+          600: "#ea580c",
+          700: "#c2410c",
+          800: "#9a3412",
+          900: "#7c2d12",
+          950: "#431407",
+        },
+        green: {
+          50: "#f0fdf4",
+          100: "#dcfce7",
+          200: "#bbf7d0",
+          300: "#86efac",
+          400: "#4ade80",
+          500: "#22c55e",
+          600: "#16a34a",
+          700: "#15803d",
+          800: "#166534",
+          900: "#14532d",
+          950: "#052e16",
+        },
+        rose: {
+          50: "#fff1f2",
+          100: "#ffe4e6",
+          200: "#fecdd3",
+          300: "#fda4af",
+          400: "#fb7185",
+          500: "#f43f5e",
+          600: "#e11d48",
+          700: "#be123c",
+          800: "#9f1239",
+          900: "#881337",
+          950: "#4c0519",
+        },
+      };
+
+      const tailwindConfig = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {},
+          },
+        },
+      };
+
+      if (themeColorName !== "indigo" && themeColors[themeColorName]) {
+        tailwindConfig.theme.extend.colors.indigo = themeColors[themeColorName];
+      }
+
+      tailwind.config = tailwindConfig;
+    </script>
+    <style>
+      html {
+        scroll-behavior: smooth;
+      }
+      .hide-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .hide-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      @keyframes pulse-btn {
+        0%,
+        100% {
+          transform: scale(1);
+          filter: drop-shadow(0 0 2px rgba(37, 99, 235, 0.4));
+        }
+        50% {
+          transform: scale(1.05);
+          filter: drop-shadow(0 0 10px rgba(37, 99, 235, 0.8));
+        }
+      }
+      .animate-pulse-btn {
+        animation: pulse-btn 2s infinite;
+      }
+      #lightbox-media-obj {
+        transition: transform 0.25s ease-out;
+        transform-origin: center center;
+      }
+
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+          transform: translateY(-5px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .animate-fade-in {
+        animation: fade-in 0.2s ease-out forwards;
+      }
+
+      @keyframes pulse-buy {
+        0% {
+          box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+          transform: scale(1);
+        }
+        50% {
+          box-shadow: 0 0 0 12px rgba(239, 68, 68, 0);
+          transform: scale(1.02);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+          transform: scale(1);
+        }
+      }
+      .animate-buy-pulse {
+        animation: pulse-buy 1.5s infinite cubic-bezier(0.66, 0, 0, 1);
+      }
+      @keyframes shimmer {
+        100% {
+          transform: translateX(150%) skewX(30deg);
+        }
+      }
+
+      body {
+        background-color: #fafafa !important;
+        background-image: var(--bg-pattern-light, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23000000' stroke-width='0.5' stroke-opacity='0.035'%3E%3Ccircle cx='80' cy='80' r='75'/%3E%3Ccircle cx='80' cy='80' r='60'/%3E%3Ccircle cx='80' cy='80' r='45'/%3E%3Ccircle cx='80' cy='80' r='30'/%3E%3Ccircle cx='80' cy='80' r='15'/%3E%3Cpath d='M80,5 C60,40 40,40 20,80 C40,120 60,120 80,155 C100,120 120,120 140,80 C120,40 100,40 80,5 Z'/%3E%3Cpath d='M5,80 C40,60 40,40 80,20 C120,40 120,60 155,80 C120,100 120,120 80,140 C40,120 40,100 5,80 Z'/%3E%3Cpath d='M80,80 C70,60 60,50 60,35 C60,20 80,10 80,10 C80,10 100,20 100,35 C100,50 90,60 80,80 Z'/%3E%3Cpath d='M80,80 C70,100 60,110 60,125 C60,140 80,150 80,150 C80,150 100,140 100,125 C100,110 90,100 80,80 Z'/%3E%3Cpath d='M80,80 C60,70 50,60 35,60 C20,60 10,80 10,80 C10,80 20,100 35,100 C50,100 60,90 80,80 Z'/%3E%3Cpath d='M80,80 C100,70 110,60 125,60 C140,60 150,80 150,80 C150,80 140,100 125,100 C110,100 100,90 80,80 Z'/%3E%3Ccircle cx='80' cy='20' r='3'/%3E%3Ccircle cx='80' cy='140' r='3'/%3E%3Ccircle cx='20' cy='80' r='3'/%3E%3Ccircle cx='140' cy='80' r='3'/%3E%3Ccircle cx='0' cy='0' r='20'/%3E%3Ccircle cx='0' cy='160' r='20'/%3E%3Ccircle cx='160' cy='0' r='20'/%3E%3Ccircle cx='160' cy='160' r='20'/%3E%3C/g%3E%3C/svg%3E")) !important;
+        background-size: var(--bg-pattern-size, 160px) !important;
+        background-repeat: var(--bg-pattern-repeat, repeat) !important;
+        background-attachment: var(--bg-pattern-attachment, fixed) !important;
+        background-position: var(--bg-pattern-position, center top) !important;
+      }
+      
+      html.dark body {
+        background-color: #0f172a !important;
+        background-image: var(--bg-pattern-dark, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='0.5' stroke-opacity='0.025'%3E%3Ccircle cx='80' cy='80' r='75'/%3E%3Ccircle cx='80' cy='80' r='60'/%3E%3Ccircle cx='80' cy='80' r='45'/%3E%3Ccircle cx='80' cy='80' r='30'/%3E%3Ccircle cx='80' cy='80' r='15'/%3E%3Cpath d='M80,5 C60,40 40,40 20,80 C40,120 60,120 80,155 C100,120 120,120 140,80 C120,40 100,40 80,5 Z'/%3E%3Cpath d='M5,80 C40,60 40,40 80,20 C120,40 120,60 155,80 C120,100 120,120 80,140 C40,120 40,100 5,80 Z'/%3E%3Cpath d='M80,80 C70,60 60,50 60,35 C60,20 80,10 80,10 C80,10 100,20 100,35 C100,50 90,60 80,80 Z'/%3E%3Cpath d='M80,80 C70,100 60,110 60,125 C60,140 80,150 80,150 C80,150 100,140 100,125 C100,110 90,100 80,80 Z'/%3E%3Cpath d='M80,80 C60,70 50,60 35,60 C20,60 10,80 10,80 C10,80 20,100 35,100 C50,100 60,90 80,80 Z'/%3E%3Cpath d='M80,80 C100,70 110,60 125,60 C140,60 150,80 150,80 C150,80 140,100 125,100 C110,100 100,90 80,80 Z'/%3E%3Ccircle cx='80' cy='20' r='3'/%3E%3Ccircle cx='80' cy='140' r='3'/%3E%3Ccircle cx='20' cy='80' r='3'/%3E%3Ccircle cx='140' cy='80' r='3'/%3E%3Ccircle cx='0' cy='0' r='20'/%3E%3Ccircle cx='0' cy='160' r='20'/%3E%3Ccircle cx='160' cy='0' r='20'/%3E%3Ccircle cx='160' cy='160' r='20'/%3E%3C/g%3E%3C/svg%3E")) !important;
+        background-size: var(--bg-pattern-size, 160px) !important;
+        background-repeat: var(--bg-pattern-repeat, repeat) !important;
+        background-attachment: var(--bg-pattern-attachment, fixed) !important;
+        background-position: var(--bg-pattern-position, center top) !important;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col dark:bg-gray-900 dark:text-gray-200 transition-colors duration-300"
+  >
+    <!-- Welcome Overlay -->
+    <div
+      id="welcome-overlay"
+      class="fixed inset-0 z-[200] hidden items-center justify-center bg-gray-900/80 backdrop-blur-xl transition-opacity duration-500 opacity-0"
+    >
+      <div class="relative w-[90%] max-w-lg sm:max-w-xl md:max-w-2xl flex flex-col items-center justify-center">
+        <button
+          onclick="closeWelcomeOverlay()"
+          class="absolute -top-5 -right-5 sm:-top-6 sm:-right-6 w-10 h-10 sm:w-12 sm:h-12 bg-black/80 hover:bg-red-600 text-white rounded-full flex items-center justify-center backdrop-blur-md transition-all z-10 shadow-[0_0_15px_rgba(0,0,0,0.5)] border-2 border-white/20 hover:scale-110"
+        >
+          <i class="fas fa-times text-xl sm:text-2xl"></i>
+        </button>
+        <img
+          id="welcome-image"
+          src=""
+          alt="Welcome"
+          class="w-full h-auto max-h-[85vh] object-contain rounded-2xl shadow-2xl cursor-pointer"
+          onclick="closeWelcomeOverlay()"
+          style="display: none"
+        />
+        <div
+          id="welcome-fallback-text"
+          class="text-white text-2xl font-bold mt-4 text-center cursor-pointer hover:text-indigo-200 transition-colors"
+          onclick="closeWelcomeOverlay()"
+          style="display: none"
+        >
+          Chào mừng bạn đến với Tạp Hoá Tech Lỏ! <br />
+          <span class="text-sm font-normal text-gray-300"
+            >Nhấn vào đây để vào trang chủ</span
+          >
+        </div>
+      </div>
+    </div>
+    <header
+      class="fixed top-0 left-0 right-0 z-40 border-b border-gray-200/50 dark:border-gray-800/50 shadow-[0_4px_30px_rgb(0,0,0,0.03)] transition-colors duration-300 backdrop-blur-xl bg-white/60 dark:bg-gray-900/70"
+    >
+      <!-- Hiệu ứng Aurora Glowing (Phát sáng mờ ảo) -->
+      <div
+        class="absolute inset-0 z-[-1] overflow-hidden pointer-events-none pointer-events-none"
+      >
+        <div
+          class="absolute -top-20 -left-10 w-72 h-72 bg-indigo-400/20 dark:bg-indigo-600/20 rounded-full blur-[60px]"
+        ></div>
+        <div
+          class="absolute -top-20 right-0 w-72 h-72 bg-teal-300/20 dark:bg-teal-600/20 rounded-full blur-[60px]"
+        ></div>
+      </div>
+
+      <div
+        class="max-w-7xl mx-auto px-4 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 py-3 md:py-0 md:h-[68px] relative z-10"
+      >
+        <div
+          class="flex items-center gap-2 sm:gap-3 flex-shrink-0"
+          id="header-logo-area"
+        ></div>
+        <nav
+          id="top-nav"
+          class="order-3 md:order-2 w-full md:w-auto flex items-center gap-2.5 overflow-x-auto hide-scrollbar py-2.5 md:py-1 max-w-full flex-grow md:justify-end mt-1 md:mt-0"
+        ></nav>
+        <button
+          id="dark-mode-toggle"
+          onclick="toggleDarkMode()"
+          class="order-2 md:order-3 text-gray-600 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400 focus:outline-none transition-all w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-full bg-white/50 hover:bg-white dark:bg-gray-800/50 dark:hover:bg-gray-800 shadow-sm border border-gray-200/50 dark:border-gray-700/50 backdrop-blur-md"
+        >
+          <i class="fas fa-moon text-lg dark:hidden"></i>
+          <i class="fas fa-sun text-lg hidden dark:block"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 pt-32 md:pt-24 pb-16">
+      <div
+        id="hero-layout"
+        class="grid gap-2 sm:gap-4 mb-8 sm:mb-10 w-full hidden h-[220px] sm:h-[350px] md:h-[450px] lg:h-[550px]"
+      >
+        <div class="flex flex-col gap-2 sm:gap-4 h-full min-h-0">
+          <div
+            id="hero-slider"
+            class="w-full flex-[3] min-h-0 relative overflow-hidden rounded-xl sm:rounded-2xl shadow-md hidden group"
+          ></div>
+          <div
+            id="policy-section"
+            class="w-full flex-[2] min-h-0 relative overflow-hidden rounded-xl sm:rounded-2xl shadow-md hidden group"
+          ></div>
+        </div>
+        <div
+          id="promo-video-section"
+          class="h-full hidden overflow-hidden rounded-xl sm:rounded-2xl shadow-md relative bg-gray-900 border border-gray-100 dark:border-gray-800"
+        ></div>
+      </div>
+
+      <!-- Thanh công cụ Tìm kiếm & Lọc giá -->
+      <div
+        class="mb-10 flex flex-col sm:flex-row gap-2 sm:gap-4 items-center bg-white dark:bg-gray-800 p-2 border border-gray-100 dark:border-gray-700 rounded-[28px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] lg:shadow-[0_8px_30px_rgb(0,0,0,0.08)] relative z-30 transition-colors duration-300"
+      >
+        <div class="relative w-full sm:w-2/3 flex-grow z-20">
+          <i
+            class="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500"
+          ></i>
+          <input
+            type="text"
+            id="search-input"
+            oninput="handleFilterChange()"
+            placeholder="Tìm kiếm tên sản phẩm hoặc thông số..."
+            class="w-full bg-transparent text-gray-800 dark:text-gray-200 text-sm focus:outline-none pl-12 pr-4 py-3 placeholder-gray-400 dark:placeholder-gray-500 font-medium tracking-wide"
+          />
+        </div>
+
+        <div
+          class="w-full sm:w-1/3 relative border-t sm:border-t-0 sm:border-l border-gray-100 dark:border-gray-700 transition-colors duration-300 z-10"
+        >
+          <i
+            class="fas fa-filter absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500 dark:text-indigo-400"
+          ></i>
+          <select
+            id="price-filter"
+            onchange="handleFilterChange()"
+            class="w-full bg-transparent text-gray-700 dark:text-gray-300 dark:bg-gray-800 text-sm focus:outline-none pl-11 pr-10 py-3 appearance-none cursor-pointer font-bold tracking-wide rounded-b-3xl sm:rounded-none"
+          >
+            <option value="all">Tất cả mức giá</option>
+            <option value="under500">Dưới 500k</option>
+            <option value="500to1000">500k - 1 triệu</option>
+            <option value="1000to2000">1 - 2 triệu</option>
+            <option value="above2000">Trên 2 triệu</option>
+          </select>
+          <i
+            class="fas fa-chevron-down absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 text-xs pointer-events-none"
+          ></i>
+        </div>
+      </div>
+
+      <div id="store-container" class="space-y-16"></div>
+    </main>
+
+    <footer
+      class="bg-gray-900 text-gray-400 py-10 border-t border-gray-800 text-center mt-auto"
+    >
+      <div class="max-w-7xl mx-auto px-4 flex flex-col items-center gap-4">
+        <h3
+          class="text-sm font-bold text-gray-300 uppercase tracking-widest mb-2"
+        >
+          Thông tin / Liên hệ hợp tác : Huy Đào - Tạp Hoá Tech Lỏ
+        </h3>
+        <div class="flex flex-wrap justify-center gap-4 sm:gap-6">
+          <!-- Zalo Footer button can rely on shopSettings now, but leaving as is since it's hardcoded default -->
+          <a
+            href="https://zalo.me/0941428997"
+            id="footer-btn-zalo"
+            target="_blank"
+            class="inline-flex items-center gap-2 text-white bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-600/20 transition-all animate-pulse-btn text-sm sm:text-base"
+          >
+            <i class="fas fa-comment-dots text-xl"></i> Zalo: 0941428997
+          </a>
+          <a
+            href="https://www.facebook.com/huy.ao.385905"
+            id="footer-btn-fb"
+            target="_blank"
+            class="inline-flex items-center gap-2 text-white bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-600/20 transition-all animate-pulse-btn text-sm sm:text-base"
+          >
+            <i class="fab fa-facebook-f text-xl w-5"></i> Facebook Cá Nhân
+          </a>
+          <a
+            href="https://www.tiktok.com/@huynghiensetup"
+            id="footer-btn-tiktok"
+            target="_blank"
+            class="inline-flex items-center gap-2 text-white bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-full font-bold shadow-lg shadow-blue-600/20 transition-all animate-pulse-btn text-sm sm:text-base"
+          >
+            <i class="fab fa-tiktok text-xl"></i> TikTok: @huynghiensetup
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- RECENTLY VIEWED BAR -->
+    <div
+      id="recently-viewed-bar"
+      class="fixed bottom-0 left-0 right-0 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] transform translate-y-full transition-transform duration-300"
+    >
+      <div
+        class="max-w-7xl mx-auto px-4 py-2 sm:py-3 flex items-center justify-between gap-3"
+      >
+        <div
+          class="text-xs font-bold text-gray-500 dark:text-gray-400 whitespace-nowrap hidden sm:block"
+        >
+          Vừa xem:
+        </div>
+        <div
+          id="recently-viewed-list"
+          class="flex items-center gap-3 overflow-x-auto hide-scrollbar flex-grow py-1.5 px-1 block-scroll-propagation"
+        >
+          <!-- items -->
+        </div>
+        <button
+          onclick="clearRecentlyViewed()"
+          class="text-gray-400 hover:text-red-500 p-1 hidden sm:block"
+          title="Xóa lịch sử"
+        >
+          <i class="fas fa-trash-alt text-sm"></i>
+        </button>
+      </div>
+    </div>
+
+    <div
+      id="detail-modal"
+      class="fixed inset-0 z-40 hidden items-center justify-center bg-gray-900/60 backdrop-blur-sm p-3 sm:p-4 pb-20 sm:pb-24"
+    >
+      <div
+        class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[80vh] md:max-h-[90vh] overflow-hidden transform transition-all scale-95 opacity-0 flex flex-col md:flex-row mb-16 md:mb-0 relative z-50 pointer-events-auto"
+        id="detail-modal-content"
+      >
+        <div
+          class="w-full md:w-1/2 bg-gray-900 p-4 flex flex-col justify-between relative h-64 sm:h-80 md:h-auto group"
+        >
+          <button
+            onclick="closeDetailModal()"
+            class="md:hidden absolute top-3 right-3 text-white bg-black/40 hover:bg-black/60 rounded-full w-8 h-8 flex items-center justify-center z-30 transition-colors"
+          >
+            <i class="fas fa-times"></i>
+          </button>
+          <button
+            onclick="openLightbox()"
+            class="absolute top-4 left-4 text-white bg-black/50 hover:bg-indigo-600 rounded-lg px-3 py-1.5 flex items-center gap-2 z-30 transition-all text-sm font-bold shadow-lg backdrop-blur-sm"
+          >
+            <i class="fas fa-expand"></i> Phóng to
+          </button>
+          <div
+            class="flex-grow flex items-center justify-center relative w-full h-full overflow-hidden rounded-lg cursor-pointer"
+            id="modal-media-viewport"
+            onclick="openLightbox()"
+          ></div>
+          <div
+            class="flex gap-2 overflow-x-auto hide-scrollbar pt-3 border-t border-gray-800 max-h-20"
+            id="modal-media-thumbs"
+          ></div>
+        </div>
+
+        <div
+          id="modal-details-column"
+          class="w-full md:w-1/2 p-5 sm:p-6 flex flex-col max-h-[50vh] md:max-h-none overflow-y-auto"
+        >
+          <div class="hidden md:flex justify-end mb-2">
+            <button
+              onclick="closeDetailModal()"
+              class="text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-white bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 rounded-full p-2 transition-colors"
+            >
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <div class="mb-4">
+            <div id="modal-status-badge" class="inline-block mb-1"></div>
+            <h2
+              id="modal-title"
+              class="text-2xl font-bold text-gray-900 dark:text-white leading-tight"
+            ></h2>
+            <div
+              id="modal-price"
+              class="text-2xl font-black text-indigo-600 mt-1"
+            ></div>
+          </div>
+
+          <!-- MUA HÀNG TRỰC TIẾP TỪ SHOP -->
+          <div class="border-t border-gray-100 dark:border-gray-700 pt-5 mb-5">
+            <button
+              onclick="toggleContactShop()"
+              class="w-full bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white font-black text-xl py-4 px-4 rounded-xl shadow-lg shadow-red-500/40 flex items-center justify-center gap-3 transition-all animate-buy-pulse relative overflow-hidden group"
+            >
+              <i
+                class="fas fa-shopping-cart text-2xl group-hover:rotate-12 transition-transform relative z-10"
+              ></i>
+              <span
+                class="relative z-10 uppercase tracking-widest drop-shadow-md"
+                >MUA HÀNG TỪ SHOP</span
+              >
+              <div
+                class="absolute inset-0 h-full w-full bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-[150%] skew-x-[30deg] animate-[shimmer_2s_infinite]"
+              ></div>
+            </button>
+            <div
+              id="modal-contact-dropdown"
+              class="hidden mt-3 flex-col sm:flex-row gap-2"
+            ></div>
+          </div>
+
+          <!-- LINK THAM KHẢO SO SÁNH GIÁ -->
+          <div id="modal-reference-section" class="mb-5 hidden">
+            <h4
+              class="text-xs uppercase tracking-wider font-bold text-gray-400 mb-3"
+            >
+              Link mua khác trên mạng (để so sánh giá)
+            </h4>
+            <div id="modal-reference-list" class="space-y-2"></div>
+          </div>
+
+          <!-- CHÍNH SÁCH MUA HÀNG (TEXT) -->
+          <div id="modal-purchase-policy-section" class="mb-5 hidden">
+            <div
+              class="bg-green-50 border border-green-200 rounded-xl p-3 flex items-start gap-2.5 text-green-700 shadow-sm"
+            >
+              <i class="fas fa-shield-alt text-base mt-0.5 text-green-600"></i>
+              <span
+                id="modal-purchase-policy-text"
+                class="text-sm font-bold leading-relaxed whitespace-pre-wrap"
+              ></span>
+            </div>
+          </div>
+
+          <!-- THÔNG SỐ KỸ THUẬT -->
+          <div class="border-t border-gray-100 dark:border-gray-700 pt-5 mb-5">
+            <h4
+              class="text-xs uppercase tracking-wider font-bold text-gray-400 mb-3"
+            >
+              Thông số kỹ thuật
+            </h4>
+            <div
+              id="modal-specs"
+              class="text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200/60 dark:border-gray-700 rounded-xl p-4 font-sans text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed shadow-inner"
+            ></div>
+          </div>
+
+          <!-- CẢM NHẬN CÁ NHÂN -->
+          <div
+            class="border-t border-gray-100 dark:border-gray-700 pt-5 flex-grow"
+          >
+            <h4
+              class="text-xs uppercase tracking-wider font-bold text-gray-400 mb-3"
+            >
+              Cảm nhận cá nhân
+            </h4>
+            <div
+              id="modal-review"
+              class="text-sm text-gray-700 dark:text-gray-300 italic bg-indigo-50/50 dark:bg-gray-800 border border-indigo-100/50 dark:border-gray-700 rounded-xl p-4 leading-relaxed whitespace-pre-wrap"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIGHTBOX FRAGMENT KEEPS THE SAME -->
+    <div
+      id="fullscreen-lightbox"
+      class="fixed inset-0 z-[100] hidden bg-black/95 flex-col items-center justify-center transition-opacity opacity-0"
+      ontouchstart="handleTouchStart(event)"
+      ontouchend="handleTouchEnd(event)"
+    >
+      <div
+        class="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-50 bg-gradient-to-b from-black/80 to-transparent"
+      >
+        <div
+          class="flex gap-2 sm:gap-4 bg-black/50 rounded-xl p-1 backdrop-blur-sm border border-gray-700"
+        >
+          <button
+            onclick="zoomLightbox(0.5)"
+            class="text-white hover:text-indigo-400 hover:bg-white/10 p-2 sm:p-3 rounded-lg transition-colors"
+            title="Phóng to"
+          >
+            <i class="fas fa-search-plus text-xl sm:text-2xl"></i>
+          </button>
+          <button
+            onclick="zoomLightbox(-0.5)"
+            class="text-white hover:text-indigo-400 hover:bg-white/10 p-2 sm:p-3 rounded-lg transition-colors"
+            title="Thu nhỏ"
+          >
+            <i class="fas fa-search-minus text-xl sm:text-2xl"></i>
+          </button>
+          <div class="w-px bg-gray-600 mx-1"></div>
+          <button
+            onclick="resetZoom()"
+            class="text-white hover:text-indigo-400 hover:bg-white/10 p-2 sm:p-3 rounded-lg transition-colors"
+            title="Về gốc"
+          >
+            <i class="fas fa-expand text-xl sm:text-2xl"></i>
+          </button>
+        </div>
+        <button
+          onclick="closeLightbox()"
+          class="text-gray-300 hover:text-red-500 bg-black/50 hover:bg-red-500/20 p-2 sm:p-3 rounded-xl transition-all shadow-lg border border-gray-700"
+        >
+          <i class="fas fa-times text-2xl sm:text-4xl"></i>
+        </button>
+      </div>
+
+      <button
+        id="lightbox-prev-btn"
+        onclick="prevLightboxMedia(event)"
+        class="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 text-white hover:text-indigo-400 p-3 sm:p-5 z-50 bg-black/50 hover:bg-black/80 rounded-full transition-all border border-gray-700"
+      >
+        <i class="fas fa-chevron-left text-2xl sm:text-4xl"></i>
+      </button>
+      <button
+        id="lightbox-next-btn"
+        onclick="nextLightboxMedia(event)"
+        class="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 text-white hover:text-indigo-400 p-3 sm:p-5 z-50 bg-black/50 hover:bg-black/80 rounded-full transition-all border border-gray-700"
+      >
+        <i class="fas fa-chevron-right text-2xl sm:text-4xl"></i>
+      </button>
+
+      <div
+        id="lightbox-container"
+        class="w-full h-full flex items-center justify-center overflow-auto p-4 sm:p-12"
+      >
+        <div
+          id="lightbox-content-wrapper"
+          class="flex items-center justify-center w-full h-full"
+        ></div>
+      </div>
+
+      <div
+        class="absolute bottom-4 left-0 right-0 text-center z-50 pointer-events-none"
+      >
+        <span
+          class="bg-black/60 text-gray-300 text-xs sm:text-sm px-4 py-2 rounded-full backdrop-blur-sm border border-gray-700"
+          >Vuốt <i class="fas fa-arrows-alt-h mx-1"></i> để chuyển ảnh</span
+        >
+      </div>
+    </div>
+
+    <!-- Nút Fullscreen Toggle -->
+    <button
+      id="fullscreen-toggle-btn"
+      class="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-[90] w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center focus:outline-none transition-all transform hover:scale-110 animate-[pulse_2s_ease-in-out_infinite]"
+      onclick="toggleFullScreen()"
+      title="Toàn màn hình"
+    >
+      <i id="fs-icon" class="fas fa-expand text-xl"></i>
+    </button>
+
+    <!-- Nút Music Player -->
+    <div
+      id="music-player-widget"
+      class="fixed bottom-20 left-4 sm:bottom-6 sm:left-6 z-[90] bg-white/90 dark:bg-gray-800/90 backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.1)] border border-gray-200/50 dark:border-gray-700/50 rounded-full flex items-center pr-2 pl-2 py-1.5 gap-2 hidden transition-all duration-300"
+    >
+      <div
+        id="music-disc"
+        class="relative w-9 h-9 flex-shrink-0 animate-[spin_4s_linear_infinite]"
+        style="animation-play-state: paused"
+      >
+        <div
+          class="absolute inset-0 rounded-full border-4 border-gray-900 dark:border-black bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center shadow-inner overflow-hidden"
+        >
+          <!-- Vạch vân đĩa -->
+          <div
+            class="absolute inset-0 rounded-full border border-gray-600 opacity-50 m-1"
+          ></div>
+          <div
+            class="absolute inset-0 rounded-full border border-gray-600 opacity-30 m-2"
+          ></div>
+          <div
+            class="w-2 h-2 bg-white dark:bg-gray-300 rounded-full z-10 shadow-sm"
+          ></div>
+        </div>
+      </div>
+      <div class="flex-col hidden sm:flex">
+        <span
+          class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 leading-none"
+          >BGM</span
+        >
+        <span
+          class="text-xs font-bold text-gray-800 dark:text-gray-200 truncate max-w-[80px] leading-tight"
+          >Video Audio</span
+        >
+      </div>
+      <button
+        id="music-toggle-btn"
+        class="w-8 h-8 flex items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-200 dark:hover:bg-indigo-800 transition-colors ml-1"
+        onclick="toggleMusic()"
+      >
+        <i class="fas fa-play ml-0.5" id="music-icon"></i>
+      </button>
+      <audio id="bg-audio" loop autoplay></audio>
+    </div>
+
+    <!-- SCRIPT TẠI ĐÂY -->
+    <script>
+      let storeData = window.storeData || {
+        shopSettings: { logoUrl: "", banners: [], policyImageUrl: "" },
+        categories: [],
+        products: [],
+      };
+      const mainBackup = localStorage.getItem("techStoreBackup");
+      if (mainBackup) {
+        try {
+          storeData = JSON.parse(mainBackup);
+        } catch (e) {}
+      }
+      let currentSlide = 0;
+      let slideInterval;
+
+      let globalMediaList = [];
+      let currentMediaIndex = 0;
+      let currentZoomLevel = 1;
+
+      function toggleDarkMode() {
+        document.documentElement.classList.toggle("dark");
+        const isDark = document.documentElement.classList.contains("dark");
+        localStorage.setItem("theme", isDark ? "dark" : "light");
+      }
+
+      function initDarkMode() {
+        if (
+          localStorage.theme === "dark" ||
+          (!("theme" in localStorage) &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches)
+        ) {
+          document.documentElement.classList.add("dark");
+        } else {
+          document.documentElement.classList.remove("dark");
+        }
+      }
+
+      initDarkMode();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        setupAutoFullscreen();
+        initMusicPlayer();
+        initWelcomeOverlay();
+        renderLogo();
+        renderSlider();
+        renderNavigation();
+        renderStoreContent();
+        renderPolicy();
+        renderPromoVideo();
+        updateHeroLayoutVisibility();
+        syncFooterLinks();
+        renderRecentlyViewed();
+
+        // Handle deep link on load
+        if (window.location.hash.startsWith("#san-pham-")) {
+          const prodId = window.location.hash.replace("#san-pham-", "");
+          setTimeout(() => openDetailModal(prodId, false), 300);
+        }
+      });
+
+      // --- FULLSCREEN LOGIC ---
+      function toggleFullScreen() {
+        const doc = window.document;
+        const docEl = doc.documentElement;
+        const fsIcon = document.getElementById("fs-icon");
+
+        const requestFullScreen =
+          docEl.requestFullscreen ||
+          docEl.mozRequestFullScreen ||
+          docEl.webkitRequestFullScreen ||
+          docEl.msRequestFullscreen;
+        const cancelFullScreen =
+          doc.exitFullscreen ||
+          doc.mozCancelFullScreen ||
+          doc.webkitExitFullscreen ||
+          doc.msExitFullscreen;
+
+        if (
+          !doc.fullscreenElement &&
+          !doc.mozFullScreenElement &&
+          !doc.webkitFullscreenElement &&
+          !doc.msFullscreenElement
+        ) {
+          if (requestFullScreen) {
+            requestFullScreen.call(docEl);
+            if (fsIcon) fsIcon.classList.replace("fa-expand", "fa-compress");
+          }
+        } else {
+          if (cancelFullScreen) {
+            cancelFullScreen.call(doc);
+            if (fsIcon) fsIcon.classList.replace("fa-compress", "fa-expand");
+          }
+        }
+      }
+
+      function setupAutoFullscreen() {
+        const handleInteraction = () => {
+          if (
+            !document.fullscreenElement &&
+            !document.mozFullScreenElement &&
+            !document.webkitFullscreenElement &&
+            !document.msFullscreenElement
+          ) {
+            const docEl = document.documentElement;
+            const requestFullScreen =
+              docEl.requestFullscreen ||
+              docEl.mozRequestFullScreen ||
+              docEl.webkitRequestFullScreen ||
+              docEl.msRequestFullscreen;
+            if (requestFullScreen) {
+              requestFullScreen.call(docEl).catch((err) => {
+                console.log(`Lỗi khi auto-fullscreen: ${err.message}`);
+              });
+              const fsIcon = document.getElementById("fs-icon");
+              if (fsIcon) fsIcon.classList.replace("fa-expand", "fa-compress");
+            }
+          }
+
+          // Auto-play music on first interaction
+          const audio = document.getElementById("bg-audio");
+          const icon = document.getElementById("music-icon");
+          const disc = document.getElementById("music-disc");
+          if (audio && audio.src && audio.paused) {
+            audio
+              .play()
+              .then(() => {
+                if (icon) icon.className = "fas fa-pause";
+                if (disc) disc.style.animationPlayState = "running";
+              })
+              .catch((e) => console.log("Audio auto-play failed:", e));
+          }
+
+          // Xóa ngay listener sau tương tác đầu tiên để không gọi lặp lại.
+          document.removeEventListener("click", handleInteraction);
+          document.removeEventListener("touchstart", handleInteraction);
+          document.removeEventListener("touchend", handleInteraction);
+          document.removeEventListener("keydown", handleInteraction);
+        };
+        document.addEventListener("click", handleInteraction, { once: true });
+        document.addEventListener("touchstart", handleInteraction, {
+          once: true,
+        });
+        document.addEventListener("touchend", handleInteraction, {
+          once: true,
+        });
+        document.addEventListener("keydown", handleInteraction, {
+          once: true,
+        });
+
+        // Lắng nghe thay đổi trạng thái fullscreen để đổi icon nút
+        document.addEventListener("fullscreenchange", updateFsIcon);
+        document.addEventListener("webkitfullscreenchange", updateFsIcon);
+        document.addEventListener("mozfullscreenchange", updateFsIcon);
+        document.addEventListener("MSFullscreenChange", updateFsIcon);
+      }
+
+      function updateFsIcon() {
+        const fsIcon = document.getElementById("fs-icon");
+        if (!fsIcon) return;
+        const isFullscreen =
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          document.mozFullScreenElement ||
+          document.msFullscreenElement;
+        if (isFullscreen) {
+          fsIcon.classList.replace("fa-expand", "fa-compress");
+        } else {
+          fsIcon.classList.replace("fa-compress", "fa-expand");
+        }
+      }
+
+      // --- WELCOME OVERLAY LOGIC ---
+      function initWelcomeOverlay() {
+        const overlay = document.getElementById("welcome-overlay");
+        const hasSeenWelcome = sessionStorage.getItem("hasSeenWelcome");
+
+        // Always show the overlay if they haven't seen it in this session
+        if (hasSeenWelcome) {
+          return;
+        }
+
+        const welcomeImg = storeData.shopSettings?.welcomeImageUrl;
+        const imgEl = document.getElementById("welcome-image");
+        const fallbackText = document.getElementById("welcome-fallback-text");
+
+        if (welcomeImg) {
+          imgEl.src = welcomeImg;
+          imgEl.style.display = "block";
+        } else {
+          fallbackText.style.display = "block";
+        }
+
+        // Show the overlay
+        overlay.classList.remove("hidden");
+        overlay.classList.add("flex");
+        // Trigger Tailwind fade-in transition
+        setTimeout(() => {
+          overlay.classList.remove("opacity-0");
+        }, 50);
+      }
+
+      function closeWelcomeOverlay() {
+        const overlay = document.getElementById("welcome-overlay");
+        sessionStorage.setItem("hasSeenWelcome", "true");
+
+        // Start audio playback
+        const audio = document.getElementById("bg-audio");
+        const icon = document.getElementById("music-icon");
+        const disc = document.getElementById("music-disc");
+        if (audio && audio.src && audio.paused) {
+          audio
+            .play()
+            .then(() => {
+              if (icon) icon.className = "fas fa-pause";
+              if (disc) disc.style.animationPlayState = "running";
+            })
+            .catch((e) =>
+              console.log("Audio play failed on welcome close:", e),
+            );
+        }
+
+        // Hide overlay with transition
+        overlay.classList.add("opacity-0");
+        setTimeout(() => {
+          overlay.classList.add("hidden");
+          overlay.classList.remove("flex");
+        }, 500); // 500ms matches duration-500
+      }
+
+      // --- MUSIC PLAYER LOGIC ---
+      function initMusicPlayer() {
+        const videoUrl = storeData.shopSettings?.promoVideoUrl;
+        const widget = document.getElementById("music-player-widget");
+        const audio = document.getElementById("bg-audio");
+
+        if (videoUrl) {
+          const parsed = parseVideoLink(videoUrl);
+          // Only MP4 / direct video can easily be used in <audio>
+          if (parsed && parsed.type === "direct") {
+            audio.src = parsed.embedUrl;
+            widget.classList.remove("hidden");
+          } else {
+            widget.classList.add("hidden");
+          }
+        } else {
+          widget.classList.add("hidden");
+        }
+      }
+
+      function toggleMusic() {
+        const audio = document.getElementById("bg-audio");
+        const icon = document.getElementById("music-icon");
+        const disc = document.getElementById("music-disc");
+        if (!audio.src) return;
+
+        if (audio.paused) {
+          audio
+            .play()
+            .then(() => {
+              icon.className = "fas fa-pause";
+              disc.style.animationPlayState = "running";
+            })
+            .catch((e) => console.log("Audio play failed:", e));
+        } else {
+          audio.pause();
+          icon.className = "fas fa-play ml-0.5";
+          disc.style.animationPlayState = "paused";
+        }
+      }
+      // ------------------------
+
+      window.addEventListener("hashchange", () => {
+        const hash = window.location.hash;
+        if (hash.startsWith("#san-pham-")) {
+          const prodId = hash.replace("#san-pham-", "");
+          openDetailModal(prodId, false);
+        } else {
+          const modal = document.getElementById("detail-modal");
+          if (!modal.classList.contains("hidden")) {
+            closeDetailModal(false);
+          }
+        }
+      });
+
+      function formatPrice(price) {
+        if (!price) return "Đang cập nhật";
+        let p = price.toString().replace(/\D/g, "");
+        if (!p) return "Đang cập nhật";
+        return parseInt(p).toLocaleString("vi-VN").replace(/,/g, ".") + "đ";
+      }
+
+      function syncFooterLinks() {
+        let shopSetup = storeData.shopSettings || {};
+        if (shopSetup.zalo) {
+          let zBtn = document.getElementById("footer-btn-zalo");
+          zBtn.href = "https://zalo.me/" + shopSetup.zalo.replace(/\D/g, "");
+          zBtn.innerHTML =
+            '<i class="fas fa-comment-dots text-xl"></i> Zalo: ' +
+            shopSetup.zalo;
+        }
+        if (shopSetup.facebook)
+          document.getElementById("footer-btn-fb").href = shopSetup.facebook;
+        if (shopSetup.tiktok)
+          document.getElementById("footer-btn-tiktok").href = shopSetup.tiktok;
+      }
+
+      function renderPromoVideo() {
+        const container = document.getElementById("promo-video-section");
+        const videoUrl = storeData.shopSettings?.promoVideoUrl;
+        if (videoUrl) {
+          const parsed = parseVideoLink(videoUrl);
+          if (parsed && parsed.embedUrl) {
+            if (parsed.type === "youtube") {
+              container.innerHTML = `<iframe src="${parsed.embedUrl}&autoplay=1&mute=1&loop=1&playlist=${parsed.embedUrl.split("embed/")[1]?.split("?")[0]}" class="w-full h-full object-cover" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            } else if (parsed.type === "direct") {
+              container.innerHTML = `<video src="${parsed.embedUrl}" class="w-full h-full object-cover" autoplay loop muted playsinline></video>`;
+            } else {
+              container.innerHTML = `<iframe src="${parsed.embedUrl}" class="w-full h-full object-cover" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            }
+          }
+          container.classList.remove("hidden");
+        } else {
+          container.classList.add("hidden");
+        }
+      }
+
+      function updateHeroLayoutVisibility() {
+        const banners = storeData.shopSettings?.banners || [];
+        const policyUrl = storeData.shopSettings?.policyImageUrl;
+        const videoUrl = storeData.shopSettings?.promoVideoUrl;
+
+        const heroLayout = document.getElementById("hero-layout");
+        const leftCol = heroLayout.firstElementChild; // The div containing slider and policy
+        const rightCol = document.getElementById("promo-video-section");
+
+        if (banners.length > 0 || policyUrl || videoUrl) {
+          heroLayout.classList.remove("hidden");
+
+          if (videoUrl) {
+            heroLayout.classList.add("grid-cols-3", "sm:grid-cols-3");
+            heroLayout.classList.remove("grid-cols-1");
+            leftCol.classList.add("col-span-2");
+            leftCol.classList.remove("col-span-1");
+            rightCol.classList.remove("hidden");
+          } else {
+            heroLayout.classList.remove("grid-cols-3", "sm:grid-cols-3");
+            heroLayout.classList.add("grid-cols-1");
+            leftCol.classList.remove("col-span-2");
+            leftCol.classList.add("col-span-1");
+            rightCol.classList.add("hidden");
+          }
+        } else {
+          heroLayout.classList.add("hidden");
+        }
+      }
+
+      function renderPolicy() {
+        const container = document.getElementById("policy-section");
+        const policyUrl = storeData.shopSettings?.policyImageUrl;
+        if (policyUrl) {
+          container.innerHTML = `<img src="${policyUrl}" onclick="openPolicyLightbox()" class="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform duration-500" alt="Chính sách mua hàng">`;
+          container.classList.remove("hidden");
+        } else {
+          container.classList.add("hidden");
+        }
+      }
+
+      window.openPolicyLightbox = function () {
+        const policyUrl = storeData.shopSettings?.policyImageUrl;
+        if (!policyUrl) return;
+        globalMediaList = [
+          { type: "image", embedUrl: policyUrl, rawUrl: policyUrl },
+        ];
+        currentMediaIndex = 0;
+        openLightbox();
+      };
+
+      function renderLogo() {
+        const container = document.getElementById("header-logo-area");
+        const settings = storeData.shopSettings || {};
+        let html = "";
+        if (settings.logoUrl) {
+          html = `<img src="${settings.logoUrl}" class="h-8 sm:h-10 w-auto object-contain rounded-lg drop-shadow-sm" alt="Logo" onerror="this.src='https://placehold.co/100x40/f3f4f6/4f46e5?text=Logo'">`;
+        } else {
+          html = `<div class="bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30"><i class="fas fa-microchip text-lg sm:text-xl"></i></div>`;
+        }
+        html += `<h1 class="text-base sm:text-[22px] font-black bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-cyan-600 whitespace-nowrap tracking-tight">Tạp Hoá Tech Lỏ</h1>`;
+        container.innerHTML = html;
+      }
+
+      function renderSlider() {
+        const sliderContainer = document.getElementById("hero-slider");
+        const banners = storeData.shopSettings?.banners || [];
+        if (banners.length === 0) {
+          sliderContainer.classList.add("hidden");
+          return;
+        }
+        sliderContainer.classList.remove("hidden");
+        let slidesHtml = banners
+          .map(
+            (url, index) => `
+                <div class="slide absolute inset-0 transition-opacity duration-1000 ${index === 0 ? "opacity-100 z-10" : "opacity-0 z-0"}">
+                    <img src="${url}" class="w-full h-full object-cover" alt="Banner ${index + 1}">
+                </div>
+            `,
+          )
+          .join("");
+
+        let dotsHtml =
+          `<div class="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-20">` +
+          banners
+            .map(
+              (_, index) =>
+                `<button class="w-2.5 h-2.5 rounded-full shadow bg-white/50 hover:bg-white transition-colors ${index === 0 ? "bg-white" : ""}" onclick="goToSlide(${index})"></button>`,
+            )
+            .join("") +
+          `</div>`;
+
+        sliderContainer.innerHTML = slidesHtml + dotsHtml;
+        currentSlide = 0;
+
+        clearInterval(slideInterval);
+        if (banners.length > 1) {
+          slideInterval = setInterval(nextSlide, 4000);
+        }
+      }
+
+      function nextSlide() {
+        const banners = storeData.shopSettings?.banners || [];
+        if (banners.length <= 1) return;
+        goToSlide((currentSlide + 1) % banners.length);
+      }
+
+      function goToSlide(index) {
+        const slides = document.querySelectorAll("#hero-slider .slide");
+        const dots = document.querySelectorAll("#hero-slider button");
+        if (!slides.length || index === currentSlide) return;
+
+        slides[currentSlide].classList.replace("opacity-100", "opacity-0");
+        slides[currentSlide].classList.replace("z-10", "z-0");
+        if (dots[currentSlide])
+          dots[currentSlide].classList.replace("bg-white", "bg-white/50");
+
+        currentSlide = index;
+
+        slides[currentSlide].classList.replace("opacity-0", "opacity-100");
+        slides[currentSlide].classList.replace("z-0", "z-10");
+        if (dots[currentSlide])
+          dots[currentSlide].classList.replace("bg-white/50", "bg-white");
+      }
+
+      function renderNavigation() {
+        const topNav = document.getElementById("top-nav");
+        if (!storeData.categories || storeData.categories.length === 0) {
+          topNav.innerHTML = "";
+          return;
+        }
+        const roots = storeData.categories.filter((c) => !c.parentId);
+        let navHtml = roots
+          .map(
+            (cat) => `
+                <a href="#section-${cat.id}" class="text-[13px] sm:text-sm font-bold px-4 py-1.5 rounded-full bg-white/60 hover:bg-white dark:bg-gray-800/60 dark:hover:bg-gray-800 border border-gray-200/50 dark:border-gray-700/50 text-gray-700 dark:text-gray-200 hover:text-indigo-600 dark:hover:text-indigo-400 shadow-[0_2px_10px_rgba(0,0,0,0.02)] backdrop-blur-md transition-all whitespace-nowrap">
+                    ${cat.name}
+                </a>
+            `,
+          )
+          .join("");
+        topNav.innerHTML = navHtml;
+      }
+
+      let currentSearchTerm = "";
+      let currentPriceFilter = "all";
+      let catFiltersState = {};
+      let currentViewedProductId = null;
+
+      window.handleFilterChange = function () {
+        currentSearchTerm = document
+          .getElementById("search-input")
+          .value.toLowerCase()
+          .trim();
+        currentPriceFilter = document.getElementById("price-filter").value;
+        renderStoreContent();
+      };
+
+      window.handleCatFilterChange = function (catId, type, valueOrSelect) {
+        if (!catFiltersState[catId])
+          catFiltersState[catId] = {
+            sort: "default",
+            cond: "all",
+            subcat: "all",
+          };
+
+        let val =
+          typeof valueOrSelect === "string"
+            ? valueOrSelect
+            : valueOrSelect.value;
+        catFiltersState[catId][type] = val;
+        renderStoreContent();
+      };
+
+      function renderStoreContent() {
+        const container = document.getElementById("store-container");
+        if (!storeData.categories || storeData.categories.length === 0) {
+          container.innerHTML = `
+                    <div class="text-center py-20 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl">
+                        <i class="fas fa-box-open text-gray-300 dark:text-gray-600 text-5xl mb-3"></i>
+                        <p class="text-gray-500 dark:text-gray-400 font-medium">Chưa có danh mục nào được tạo.</p>
+                    </div>`;
+          return;
+        }
+
+        let isFiltering =
+          currentSearchTerm !== "" || currentPriceFilter !== "all";
+        let allFilteredProducts = [];
+        let html = "";
+
+        const roots = storeData.categories.filter((c) => !c.parentId);
+
+        roots.forEach((root) => {
+          let children = storeData.categories.filter(
+            (c) => c.parentId === root.id,
+          );
+          let allCatIds = [root.id, ...children.map((c) => c.id)];
+
+          let catState = catFiltersState[root.id] || {
+            sort: "default",
+            cond: "all",
+            subcat: "all",
+          };
+
+          let catProducts = (storeData.products || []).filter((p) =>
+            allCatIds.includes(p.categoryId),
+          );
+
+          if (catState.subcat !== "all") {
+            catProducts = catProducts.filter(
+              (p) => p.categoryId === catState.subcat,
+            );
+          }
+
+          if (isFiltering) {
+            catProducts = catProducts.filter((p) => {
+              let matchSearch = true;
+              if (currentSearchTerm) {
+                matchSearch =
+                  p.name.toLowerCase().includes(currentSearchTerm) ||
+                  (p.specs &&
+                    p.specs.toLowerCase().includes(currentSearchTerm));
+              }
+
+              let matchPrice = true;
+              if (currentPriceFilter !== "all") {
+                let numPrice = parseInt(
+                  (p.price || "0").toString().replace(/\D/g, "") || "0",
+                );
+                if (currentPriceFilter === "under500")
+                  matchPrice = numPrice < 500000;
+                else if (currentPriceFilter === "500to1000")
+                  matchPrice = numPrice >= 500000 && numPrice <= 1000000;
+                else if (currentPriceFilter === "1000to2000")
+                  matchPrice = numPrice > 1000000 && numPrice <= 2000000;
+                else if (currentPriceFilter === "above2000")
+                  matchPrice = numPrice > 2000000;
+              }
+
+              return matchSearch && matchPrice;
+            });
+          }
+
+          if (catState.cond !== "all") {
+            catProducts = catProducts.filter((p) => {
+              let textToSearch = (
+                (p.name || "") +
+                " " +
+                (p.specs || "") +
+                " " +
+                (p.condition || "")
+              ).toLowerCase();
+              if (catState.cond === "new") {
+                return (
+                  p.badge === "new" ||
+                  (!textToSearch.includes("2nd") &&
+                    !textToSearch.includes("like new") &&
+                    !textToSearch.includes("qua sử dụng") &&
+                    !textToSearch.includes("used") &&
+                    p.status !== "order_10_days")
+                );
+              } else if (catState.cond === "2nd") {
+                return (
+                  textToSearch.includes("2nd") ||
+                  textToSearch.includes("like new") ||
+                  textToSearch.includes("qua sử dụng") ||
+                  textToSearch.includes("used")
+                );
+              } else if (catState.cond === "order") {
+                return (
+                  p.status === "order_10_days" || textToSearch.includes("order")
+                );
+              }
+              return true;
+            });
+          }
+
+          if (isFiltering && catProducts.length === 0) return; // Hide empty categories when filtering globally
+
+          if (catState.sort === "price_asc") {
+            catProducts.sort((a, b) => {
+              const pa = parseInt(
+                (a.price || "0").toString().replace(/\D/g, "") || "0",
+              );
+              const pb = parseInt(
+                (b.price || "0").toString().replace(/\D/g, "") || "0",
+              );
+              return pa - pb;
+            });
+          } else if (catState.sort === "price_desc") {
+            catProducts.sort((a, b) => {
+              const pa = parseInt(
+                (a.price || "0").toString().replace(/\D/g, "") || "0",
+              );
+              const pb = parseInt(
+                (b.price || "0").toString().replace(/\D/g, "") || "0",
+              );
+              return pb - pa;
+            });
+          }
+
+          allFilteredProducts.push(...catProducts);
+
+          let condAllSel = catState.cond === "all" ? "selected" : "";
+          let condNewSel = catState.cond === "new" ? "selected" : "";
+          let cond2ndSel = catState.cond === "2nd" ? "selected" : "";
+          let condOrderSel = catState.cond === "order" ? "selected" : "";
+
+          let sortDefaultSel = catState.sort === "default" ? "selected" : "";
+          let sortAscSel = catState.sort === "price_asc" ? "selected" : "";
+          let sortDescSel = catState.sort === "price_desc" ? "selected" : "";
+
+          html += `
+                <section id="section-${root.id}" class="scroll-mt-32 md:scroll-mt-20">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 border-b border-gray-100 dark:border-gray-800 pb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-1.5 h-6 bg-indigo-600 dark:bg-indigo-500 rounded-full"></div>
+                            <h2 class="text-xl font-extrabold text-gray-900 dark:text-white">${root.name}</h2>
+                            <span class="text-xs font-semibold text-gray-400 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-full">${catProducts.length} món</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select onchange="handleCatFilterChange('${root.id}', 'cond', this)" class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-xs sm:text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-auto py-1.5 px-2">
+                                <option value="all" ${condAllSel}>Tất cả tình trạng</option>
+                                <option value="new" ${condNewSel}>Hàng Mới</option>
+                                <option value="2nd" ${cond2ndSel}>Hàng 2nd</option>
+                                <option value="order" ${condOrderSel}>Hàng Order</option>
+                            </select>
+                            <select onchange="handleCatFilterChange('${root.id}', 'sort', this)" class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-xs sm:text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-auto py-1.5 px-2">
+                                <option value="default" ${sortDefaultSel}>Sắp xếp</option>
+                                <option value="price_asc" ${sortAscSel}>Giá Thấp > Cao</option>
+                                <option value="price_desc" ${sortDescSel}>Giá Cao > Thấp</option>
+                            </select>
+                        </div>
+                    </div>`;
+
+          if (children.length > 0) {
+            html += `<div class="flex flex-wrap gap-2 mb-6">`;
+            let allActive =
+              catState.subcat === "all"
+                ? "bg-indigo-600 text-white shadow-md"
+                : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 transition-colors cursor-pointer";
+            html += `<div onclick="handleCatFilterChange('${root.id}', 'subcat', 'all')" class="px-4 py-1.5 rounded-xl text-sm font-bold whitespace-nowrap ${allActive}">Tất cả</div>`;
+            children.forEach((child) => {
+              let active =
+                catState.subcat === child.id
+                  ? "bg-indigo-600 text-white shadow-md"
+                  : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 transition-colors cursor-pointer";
+              html += `<div onclick="handleCatFilterChange('${root.id}', 'subcat', '${child.id}')" class="px-4 py-1.5 rounded-xl text-sm font-bold whitespace-nowrap ${active}">${child.name}</div>`;
+            });
+            html += `</div>`;
+          }
+
+          if (catProducts.length === 0 && !isFiltering) {
+            html += `
+                    <div class="text-center py-10 bg-gray-50 dark:bg-gray-800/50 border border-dashed border-gray-200 dark:border-gray-700 rounded-xl text-gray-400 dark:text-gray-500 text-sm italic">
+                        Chủ đề này chưa có sản phẩm review nào.
+                    </div>`;
+          } else if (catProducts.length > 0) {
+            html += `<div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">`;
+            catProducts.forEach((prod) => {
+              let statusBadge = "";
+              if (prod.status === "out_of_stock") {
+                statusBadge = `<span class="bg-red-50 text-red-600 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md border border-red-100">Hết hàng</span>`;
+              } else if (prod.status === "order_10_days") {
+                statusBadge = `<span class="bg-amber-50 text-amber-600 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md border border-amber-100">Order 10 ngày</span>`;
+              } else {
+                statusBadge = `<span class="bg-green-50 text-green-600 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md border border-green-100">Còn hàng</span>`;
+              }
+
+              let promoBadge = "";
+              if (prod.badge === "hot") {
+                promoBadge = `<div class="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 bg-gradient-to-r from-red-500 to-orange-500 text-white text-[10px] sm:text-xs font-black uppercase px-2 py-1 rounded-lg shadow-md hover:shadow-lg z-10 tracking-widest origin-top-left -rotate-2 transition-transform hover:scale-110">HOT 🔥</div>`;
+              } else if (prod.badge === "new") {
+                promoBadge = `<div class="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 bg-gradient-to-r from-teal-400 to-emerald-500 text-white text-[10px] sm:text-xs font-black uppercase px-2 py-1 rounded-lg shadow-md hover:shadow-lg z-10 tracking-widest origin-top-left -rotate-2 transition-transform hover:scale-110">MỚI ✨</div>`;
+              } else if (prod.badge === "sale") {
+                promoBadge = `<div class="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-[10px] sm:text-xs font-black uppercase px-2 py-1 rounded-lg shadow-md hover:shadow-lg z-10 tracking-widest origin-top-left -rotate-2 transition-transform hover:scale-110">GIẢM SỐC</div>`;
+              }
+
+              html += `
+                        <div onclick="openDetailModal('${prod.id}')" class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl p-3 sm:p-4 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-indigo-100 dark:hover:border-indigo-400 transition-all duration-300 cursor-pointer flex flex-col group relative">
+                            ${promoBadge}
+                            <div class="w-full aspect-square bg-gray-50 dark:bg-gray-700 rounded-xl overflow-hidden mb-3 relative">
+                                <img src="${formatProductImageUrl(prod.mainImage)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="${prod.name}" onerror="this.src='https://placehold.co/400x400/f3f4f6/a5b4fc?text=No+Image'">
+                            </div>
+                            <h3 class="font-bold text-gray-900 dark:text-gray-100 text-sm sm:text-base line-clamp-2 min-h-[2.5rem] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">${prod.name}</h3>
+                            <div class="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-50 dark:border-gray-700">
+                                <span class="font-black text-indigo-600 dark:text-indigo-400 text-sm sm:text-base">${formatPrice(prod.price)}</span>
+                                ${statusBadge}
+                            </div>
+                        </div>`;
+            });
+            html += `</div>`;
+          }
+          html += `</section>`;
+        });
+
+        if (isFiltering && allFilteredProducts.length === 0) {
+          container.innerHTML = `
+                <div class="text-center py-20 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+                    <i class="fas fa-search text-gray-300 dark:text-gray-600 text-6xl mb-4"></i>
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-gray-200 mb-2">Không tìm thấy sản phẩm!</h3>
+                    <p class="text-gray-500 dark:text-gray-400 font-medium">Thử nhập từ khóa khác hoặc thay đổi bộ lọc giá bạn nhé.</p>
+                </div>
+            `;
+          return;
+        }
+
+        container.innerHTML = html;
+      }
+
+      function parseVideoLink(url) {
+        if (!url) return null;
+        let videoId = "";
+        if (url.includes("youtube.com/watch")) {
+          const urlParams = new URLSearchParams(new URL(url).search);
+          videoId = urlParams.get("v");
+        } else if (url.includes("youtu.be/")) {
+          videoId = url.split("youtu.be/")[1]?.split("?")[0];
+        } else if (url.includes("youtube.com/shorts/")) {
+          videoId = url.split("youtube.com/shorts/")[1]?.split("?")[0];
+        }
+        if (videoId)
+          return {
+            type: "youtube",
+            embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&rel=0`,
+            rawUrl: url,
+          };
+
+        if (url.includes("drive.google.com/file/d/")) {
+          let driveId = url.split("/file/d/")[1]?.split("/")[0];
+          return {
+            type: "drive",
+            embedUrl: `https://drive.google.com/file/d/${driveId}/preview`,
+            rawUrl: url,
+          };
+        }
+        if (url.match(/\.(mp4|webm|ogg)$/i) || url.includes("video")) {
+          return { type: "direct", embedUrl: url, rawUrl: url };
+        }
+        if (url.match(/\.(jpg|jpeg|png|gif|webp)$/i) || !url.includes("http")) {
+          return { type: "image", embedUrl: url, rawUrl: url };
+        }
+        return { type: "unknown", embedUrl: url, rawUrl: url };
+      }
+
+      window.toggleContactShop = function () {
+        const el = document.getElementById("modal-contact-dropdown");
+        if (el.classList.contains("hidden")) {
+          el.classList.remove("hidden");
+          el.classList.add("flex", "animate-fade-in");
+        } else {
+          el.classList.add("hidden");
+          el.classList.remove("flex", "animate-fade-in");
+        }
+      };
+
+      window.renderFormattedText = function(text) {
+        if (!text) return "";
+        const div = document.createElement('div');
+        div.textContent = text;
+        let escaped = div.innerHTML;
+        escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        return escaped;
+      };
+
+      window.openDetailModal = function (productId, updateHash = true) {
+        currentViewedProductId = productId;
+        const prod = (storeData.products || []).find((p) => p.id === productId);
+        if (!prod) return;
+
+        // Reset scroll của cột Chi tiết về đầu trang (Tránh bị lệch màn hình trên Mobile)
+        const colElement = document.getElementById("modal-details-column");
+        if (colElement) {
+          colElement.scrollTop = 0;
+          // Tự động cuộn nẩy nẩy như quả bóng sau 1s để báo hiệu nội dung bên dưới
+          setTimeout(() => {
+            if (window.triggerBounceScroll) {
+              window.triggerBounceScroll(colElement);
+            }
+          }, 1000);
+        }
+
+        if (updateHash) {
+          history.pushState(null, null, "#san-pham-" + productId);
+        }
+
+        // Xử lý thông tin hiển thị cơ bản
+        document.getElementById("modal-title").textContent = prod.name;
+        document.getElementById("modal-price").textContent = formatPrice(
+          prod.price,
+        );
+        document.getElementById("modal-specs").innerHTML =
+          renderFormattedText(prod.specs) || "Không có thông số";
+        document.getElementById("modal-review").innerHTML = prod.review
+          ? `"${renderFormattedText(prod.review)}"`
+          : "Chưa có bài viết cảm nhận.";
+
+        const badge = document.getElementById("modal-status-badge");
+        if (prod.status === "out_of_stock") {
+          badge.className =
+            "bg-red-50 text-red-600 text-xs font-bold px-2 py-0.5 rounded-md border border-red-100";
+          badge.textContent = "Hết hàng";
+        } else if (prod.status === "order_10_days") {
+          badge.className =
+            "bg-amber-50 text-amber-600 text-xs font-bold px-2 py-0.5 rounded-md border border-amber-100";
+          badge.textContent = "Order 10 ngày";
+        } else {
+          badge.className =
+            "bg-green-50 text-green-600 text-xs font-bold px-2 py-0.5 rounded-md border border-green-100";
+          badge.textContent = "Còn hàng";
+        }
+
+        // Sinh Dropdown Mua Hàng trực tiếp từ shop
+        document
+          .getElementById("modal-contact-dropdown")
+          .classList.add("hidden");
+        document
+          .getElementById("modal-contact-dropdown")
+          .classList.remove("flex", "animate-fade-in");
+        let shopSetup = storeData.shopSettings || {};
+        let contactHtml = "";
+        if (shopSetup.zalo) {
+          contactHtml += `<a href="https://zalo.me/${shopSetup.zalo.replace(/\D/g, "")}" target="_blank" class="bg-[#0068ff]/10 hover:bg-[#0068ff]/20 border border-[#0068ff]/30 text-[#0068ff] font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors flex-1 w-full"><i class="fas fa-comment-dots text-lg"></i> Zalo: ${shopSetup.zalo}</a>`;
+        }
+        if (shopSetup.facebook) {
+          contactHtml += `<a href="${shopSetup.facebook}" target="_blank" class="bg-[#0866ff]/10 hover:bg-[#0866ff]/20 border border-[#0866ff]/30 text-[#0866ff] font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors flex-1 w-full"><i class="fab fa-facebook text-xl"></i> Facebook</a>`;
+        }
+        if (shopSetup.tiktok) {
+          contactHtml += `<a href="${shopSetup.tiktok}" target="_blank" class="bg-black/5 hover:bg-black/10 border border-black/20 text-black font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors flex-1 w-full"><i class="fab fa-tiktok text-lg"></i> TikTok</a>`;
+        }
+        document.getElementById("modal-contact-dropdown").innerHTML =
+          contactHtml ||
+          '<p class="text-sm text-gray-500 italic text-center w-full">Shop chưa cập nhật thông tin liên hệ.</p>';
+
+        // Render Chính Sách Mua Hàng
+        const policySection = document.getElementById(
+          "modal-purchase-policy-section",
+        );
+        if (prod.purchasePolicy && prod.purchasePolicy.trim() !== "") {
+          document.getElementById("modal-purchase-policy-text").innerHTML =
+            renderFormattedText(prod.purchasePolicy);
+          policySection.classList.remove("hidden");
+        } else {
+          policySection.classList.add("hidden");
+        }
+
+        // Phân tích và render các Link tham khảo
+        const refSection = document.getElementById("modal-reference-section");
+        const refList = document.getElementById("modal-reference-list");
+        if (prod.referenceLink && prod.referenceLink.trim() !== "") {
+          refSection.classList.remove("hidden");
+          const links = prod.referenceLink
+            .split("\n")
+            .filter((l) => l.trim() !== "");
+          let refHtml = links
+            .map((line) => {
+              let parts = line.split("|");
+              let url = parts[0].trim();
+              if (!url.startsWith("http")) url = "https://" + url; // Basic fallback
+              let priceTag = parts.length > 1 ? parts[1].trim() : "";
+              let priceHtml = priceTag
+                ? `<div class="bg-red-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg flex-shrink-0 shadow-sm border border-red-600"><i class="fas fa-fire mr-1"></i> ${formatPrice(priceTag)}</div>`
+                : "";
+
+              let icon = "fa-external-link-alt";
+              let shopName = "Đến trang mua hàng";
+              let colorClass = "text-gray-600";
+              let bgIconClass = "bg-gray-100";
+
+              if (url.toLowerCase().includes("shopee")) {
+                icon = "fa-shopping-bag";
+                shopName = "Shopee";
+                colorClass = "text-[#ee4d2d]";
+                bgIconClass = "bg-[#ee4d2d]/10";
+              } else if (url.toLowerCase().includes("lazada")) {
+                icon = "fa-heart";
+                shopName = "Lazada";
+                colorClass = "text-[#0f136d]";
+                bgIconClass = "bg-[#0f136d]/10";
+              } else if (url.toLowerCase().includes("tiktok")) {
+                icon = "fa-tiktok";
+                shopName = "TikTok Shop";
+                colorClass = "text-black";
+                bgIconClass = "bg-gray-200";
+              }
+
+              return `<a href="${url}" target="_blank" class="flex items-center justify-between bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 p-2 sm:p-3 rounded-xl transition-all shadow-sm group">
+                        <div class="flex items-center gap-3 overflow-hidden pr-2">
+                            <div class="w-8 h-8 rounded-full ${bgIconClass} ${colorClass} dark:text-white dark:bg-gray-700 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                                <i class="fas ${icon}"></i>
+                            </div>
+                            <span class="text-sm font-bold text-gray-700 dark:text-gray-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 truncate">${shopName}</span>
+                            <span class="text-xs text-gray-400 dark:text-gray-500 truncate hidden sm:block max-w-[150px] md:max-w-[200px]">${url}</span>
+                        </div>
+                        ${priceHtml}
+                    </a>`;
+            })
+            .join("");
+          refList.innerHTML = refHtml;
+        } else {
+          refSection.classList.add("hidden");
+        }
+
+        // Media
+        globalMediaList = [];
+        if (prod.mainImage)
+          globalMediaList.push({
+            type: "image",
+            embedUrl: prod.mainImage,
+            rawUrl: prod.mainImage,
+          });
+        if (prod.mediaUrls) {
+          const links = prod.mediaUrls
+            .split("\n")
+            .map((l) => l.trim())
+            .filter((l) => l.length > 0);
+          links.forEach((link) => {
+            let parsed = parseVideoLink(link);
+            if (parsed) globalMediaList.push(parsed);
+          });
+        }
+
+        const thumbsContainer = document.getElementById("modal-media-thumbs");
+        thumbsContainer.innerHTML = globalMediaList
+          .map((item, idx) => {
+            let iconHtml = "";
+            if (
+              item.type === "youtube" ||
+              item.type === "drive" ||
+              item.type === "direct"
+            )
+              iconHtml = `<div class="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-xs"><i class="fas fa-play"></i></div>`;
+            else if (item.type === "unknown")
+              iconHtml = `<div class="absolute inset-0 bg-indigo-900/60 flex items-center justify-center text-white text-xs"><i class="fas fa-external-link-alt"></i></div>`;
+
+            let imgSrc =
+              item.type === "image"
+                ? formatProductImageUrl(item.embedUrl)
+                : "https://placehold.co/100x100/1f2937/ffffff?text=Video";
+            return `
+                <div onclick="switchModalMedia(${idx})" class="w-14 h-14 bg-gray-800 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer border border-transparent hover:border-indigo-500 transition-all relative modal-thumb-item">
+                    <img src="${imgSrc}" class="w-full h-full object-cover" alt="Thumb">
+                    ${iconHtml}
+                </div>`;
+          })
+          .join("");
+
+        if (globalMediaList.length > 0) switchModalMedia(0);
+        else
+          document.getElementById("modal-media-viewport").innerHTML =
+            `<div class="text-gray-500 text-sm"><i class="fas fa-image text-3xl mb-1"></i><br>Không có ảnh/video</div>`;
+
+        const modal = document.getElementById("detail-modal");
+        const content = document.getElementById("detail-modal-content");
+        modal.classList.replace("hidden", "flex");
+        setTimeout(() => {
+          content.classList.replace("scale-95", "scale-100");
+          content.classList.replace("opacity-0", "opacity-100");
+        }, 20);
+      };
+
+      window.switchModalMedia = function (index) {
+        currentMediaIndex = index;
+        const item = globalMediaList[index];
+        const viewport = document.getElementById("modal-media-viewport");
+
+        document.querySelectorAll(".modal-thumb-item").forEach((el, idx) => {
+          if (idx === index)
+            el.classList.replace("border-transparent", "border-indigo-500");
+          else el.classList.replace("border-indigo-500", "border-transparent");
+        });
+
+        if (item.type === "image") {
+          viewport.innerHTML = `<img src="${formatProductImageUrl(item.embedUrl)}" class="max-w-full max-h-full object-contain rounded-lg animate-fade-in pointer-events-none" alt="Media">`;
+        } else if (item.type === "youtube") {
+          viewport.innerHTML = `
+                <div class="relative w-full aspect-video flex flex-col items-center justify-center pointer-events-none">
+                    <iframe class="w-full h-full absolute inset-0 rounded-lg shadow-inner pointer-events-none" src="${item.embedUrl}" title="YouTube video player" frameborder="0"></iframe>
+                    <div class="absolute inset-0 bg-black/10 flex items-center justify-center"><i class="fab fa-youtube text-5xl text-white/80 drop-shadow-lg"></i></div>
+                </div>`;
+        } else if (item.type === "drive") {
+          viewport.innerHTML = `
+                <div class="relative w-full h-full min-h-[250px] pointer-events-none">
+                    <iframe class="w-full h-full absolute inset-0 rounded-lg shadow-inner pointer-events-none" src="${item.embedUrl}"></iframe>
+                    <div class="absolute inset-0 bg-black/10 flex items-center justify-center"><i class="fab fa-google-drive text-5xl text-white/80 drop-shadow-lg"></i></div>
+                </div>`;
+        } else if (item.type === "direct") {
+          viewport.innerHTML = `
+                <video class="max-w-full max-h-full rounded-lg pointer-events-none" muted>
+                    <source src="${item.embedUrl}">Trình duyệt không hỗ trợ xem video trực tiếp.
+                </video>
+                <div class="absolute inset-0 flex items-center justify-center pointer-events-none"><i class="fas fa-play-circle text-5xl text-white/80 drop-shadow-lg"></i></div>`;
+        } else {
+          viewport.innerHTML = `
+                <div class="text-center p-6 bg-gray-800 rounded-xl max-w-xs border border-gray-700 text-white pointer-events-none">
+                    <i class="fas fa-link text-3xl text-indigo-400 mb-2"></i>
+                    <p class="text-xs text-gray-300 break-all mb-4">${item.rawUrl}</p>
+                </div>`;
+        }
+      };
+
+      window.closeDetailModal = function (updateHash = true) {
+        if (currentViewedProductId) {
+          addToRecentlyViewed(currentViewedProductId);
+          currentViewedProductId = null;
+        }
+        if (updateHash && window.location.hash.startsWith("#san-pham-")) {
+          history.pushState(
+            null,
+            null,
+            window.location.pathname + window.location.search,
+          );
+        }
+        document.getElementById("modal-media-viewport").innerHTML = "";
+        const modal = document.getElementById("detail-modal");
+        const content = document.getElementById("detail-modal-content");
+        content.classList.replace("scale-100", "scale-95");
+        content.classList.replace("opacity-100", "opacity-0");
+        setTimeout(() => modal.classList.replace("flex", "hidden"), 150);
+      };
+
+      function addToRecentlyViewed(productId) {
+        if (!productId) return;
+        let viewed = JSON.parse(
+          localStorage.getItem("techlo_recently_viewed") || "[]",
+        );
+        viewed = viewed.filter((id) => id !== productId);
+        viewed.unshift(productId);
+        if (viewed.length > 5) viewed = viewed.slice(0, 5);
+        localStorage.setItem("techlo_recently_viewed", JSON.stringify(viewed));
+        renderRecentlyViewed();
+      }
+
+      window.clearRecentlyViewed = function () {
+        localStorage.removeItem("techlo_recently_viewed");
+        renderRecentlyViewed();
+      };
+
+      window.removeRecentlyViewedItem = function (event, productId) {
+        event.stopPropagation();
+        let viewed = JSON.parse(
+          localStorage.getItem("techlo_recently_viewed") || "[]",
+        );
+        viewed = viewed.filter((id) => id !== productId);
+        localStorage.setItem("techlo_recently_viewed", JSON.stringify(viewed));
+        renderRecentlyViewed();
+      };
+
+      function renderRecentlyViewed() {
+        const bar = document.getElementById("recently-viewed-bar");
+        const listContainer = document.getElementById("recently-viewed-list");
+        if (!bar || !listContainer) return;
+
+        let viewed = JSON.parse(
+          localStorage.getItem("techlo_recently_viewed") || "[]",
+        );
+
+        const validProducts = [];
+        viewed.forEach((id) => {
+          let prod = (storeData.products || []).find((p) => p.id === id);
+          if (prod) validProducts.push(prod);
+        });
+
+        if (validProducts.length === 0) {
+          bar.classList.add("translate-y-full");
+          return;
+        }
+
+        listContainer.innerHTML = validProducts
+          .map(
+            (prod) => `
+            <div class="relative flex-shrink-0 mt-2 mb-1 mr-1">
+                <div onclick="openDetailModal('${prod.id}')" class="flex items-center gap-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-1.5 pr-2 sm:pr-3 rounded-xl cursor-pointer hover:border-indigo-500 dark:hover:border-indigo-500 hover:shadow-md transition-all group">
+                    <img src="${formatProductImageUrl(prod.mainImage)}" class="w-8 h-8 md:w-10 md:h-10 rounded-lg object-cover" alt="thumb">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] sm:text-xs font-bold text-gray-800 dark:text-gray-200 line-clamp-1 w-20 sm:w-28 md:w-32 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">${prod.name}</span>
+                        <span class="text-[9px] sm:text-[10px] font-black text-indigo-600 dark:text-indigo-400">${formatPrice(prod.price)}</span>
+                    </div>
+                </div>
+                <button onclick="removeRecentlyViewedItem(event, '${prod.id}')" class="absolute -top-2 -right-2 w-5 h-5 bg-gray-400/80 hover:bg-red-500 text-white rounded-full flex items-center justify-center text-[10px] shadow-sm backdrop-blur-md transition-colors"><i class="fas fa-times scale-[0.8]"></i></button>
+            </div>
+        `,
+          )
+          .join("");
+
+        bar.classList.remove("translate-y-full");
+      }
+
+      window.openLightbox = function () {
+        if (globalMediaList.length === 0) return;
+        const lightbox = document.getElementById("fullscreen-lightbox");
+        const prevBtn = document.getElementById("lightbox-prev-btn");
+        const nextBtn = document.getElementById("lightbox-next-btn");
+        if (globalMediaList.length <= 1) {
+          if (prevBtn) prevBtn.style.display = "none";
+          if (nextBtn) nextBtn.style.display = "none";
+        } else {
+          if (prevBtn) prevBtn.style.display = "";
+          if (nextBtn) nextBtn.style.display = "";
+        }
+        renderLightboxContent();
+        lightbox.classList.replace("hidden", "flex");
+        setTimeout(() => {
+          lightbox.classList.replace("opacity-0", "opacity-100");
+        }, 10);
+        document.body.style.overflow = "hidden";
+      };
+
+      window.closeLightbox = function () {
+        const lightbox = document.getElementById("fullscreen-lightbox");
+        lightbox.classList.replace("opacity-100", "opacity-0");
+        setTimeout(() => {
+          lightbox.classList.replace("flex", "hidden");
+          document.getElementById("lightbox-content-wrapper").innerHTML = "";
+          document.body.style.overflow = "";
+        }, 250);
+      };
+
+      function renderLightboxContent() {
+        const item = globalMediaList[currentMediaIndex];
+        const wrapper = document.getElementById("lightbox-content-wrapper");
+        currentZoomLevel = 1;
+
+        if (item.type === "image") {
+          wrapper.innerHTML = `<img id="lightbox-media-obj" src="${formatProductImageUrl(item.embedUrl)}" class="max-w-full max-h-full object-contain shadow-2xl" alt="Phóng to">`;
+        } else if (item.type === "youtube") {
+          wrapper.innerHTML = `<iframe class="w-[90vw] h-[50vw] max-w-5xl max-h-[80vh] rounded-xl shadow-2xl" src="${item.embedUrl}" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+        } else if (item.type === "drive") {
+          wrapper.innerHTML = `<iframe class="w-[90vw] h-[80vh] rounded-xl shadow-2xl bg-white" src="${item.embedUrl}" allow="autoplay"></iframe>`;
+        } else if (item.type === "direct") {
+          wrapper.innerHTML = `<video class="max-w-[90vw] max-h-[90vh] rounded-xl shadow-2xl" controls autoplay>
+                    <source src="${item.embedUrl}">Trình duyệt không hỗ trợ xem video trực tiếp.
+                </video>`;
+        } else {
+          wrapper.innerHTML = `
+                <div class="text-center p-8 bg-gray-900 rounded-2xl border border-gray-700 text-white shadow-2xl">
+                    <i class="fas fa-external-link-alt text-5xl text-indigo-400 mb-4"></i>
+                    <p class="text-sm text-gray-300 break-all mb-6">${item.rawUrl}</p>
+                    <a href="${item.rawUrl}" target="_blank" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl transition-all shadow-lg inline-block">Mở trong tab mới</a>
+                </div>`;
+        }
+      }
+
+      window.zoomLightbox = function (step) {
+        const mediaObj = document.getElementById("lightbox-media-obj");
+        if (!mediaObj) return;
+        currentZoomLevel += step;
+        if (currentZoomLevel < 0.5) currentZoomLevel = 0.5;
+        if (currentZoomLevel > 4) currentZoomLevel = 4;
+        mediaObj.style.transform = `scale(${currentZoomLevel})`;
+      };
+
+      window.resetZoom = function () {
+        const mediaObj = document.getElementById("lightbox-media-obj");
+        if (mediaObj) {
+          currentZoomLevel = 1;
+          mediaObj.style.transform = `scale(1)`;
+        }
+      };
+
+      window.nextLightboxMedia = function (event) {
+        if (event) event.stopPropagation();
+        currentMediaIndex++;
+        if (currentMediaIndex >= globalMediaList.length) currentMediaIndex = 0;
+        switchModalMedia(currentMediaIndex);
+        renderLightboxContent();
+      };
+
+      window.prevLightboxMedia = function (event) {
+        if (event) event.stopPropagation();
+        currentMediaIndex--;
+        if (currentMediaIndex < 0)
+          currentMediaIndex = globalMediaList.length - 1;
+        switchModalMedia(currentMediaIndex);
+        renderLightboxContent();
+      };
+
+      let touchstartX = 0;
+      let touchendX = 0;
+      window.handleTouchStart = function (e) {
+        touchstartX = e.changedTouches[0].screenX;
+      };
+      window.handleTouchEnd = function (e) {
+        touchendX = e.changedTouches[0].screenX;
+        handleSwipe();
+      };
+      function handleSwipe() {
+        if (touchendX < touchstartX - 60) nextLightboxMedia();
+        if (touchendX > touchstartX + 60) prevLightboxMedia();
+      }
+
+      let activeBounceAnimation = null;
+      window.triggerBounceScroll = function (col) {
+        if (!col) return;
+        
+        // Hủy animation cũ nếu đang chạy dở
+        if (activeBounceAnimation) {
+          cancelAnimationFrame(activeBounceAnimation);
+          activeBounceAnimation = null;
+        }
+
+        // Kiểm tra xem cột có đủ cuộn dọc nâng cao không
+        const maxScroll = col.scrollHeight - col.clientHeight;
+        if (maxScroll <= 15) return; 
+
+        const startTime = performance.now();
+        
+        // Định vị 7 lượt nảy của quả bóng mô phỏng hoàn toàn tự nhiên quy luật trọng lực vật lý:
+        // Cường độ nảy (peak) và thời lượng giãn cách (duration) triệt tiêu giảm dần theo hệ số phục hồi đàn hồi 0.45.
+        const bounces = [
+          { duration: 950, peak: 155 }, // Lượt 1: Rơi rớt ban đầu rất sâu, biên độ lớn và êm mịn
+          { duration: 640, peak: 70 },  // Lượt 2: Nảy hồi lần 1 cực đàn hồi
+          { duration: 430, peak: 31 },  // Lượt 3: Nảy hồi lần 2 gọn gàng
+          { duration: 290, peak: 14 },  // Lượt 4: Nảy hồi lần 3 biên độ thấp hơn
+          { duration: 190, peak: 6 },   // Lượt 5: Phát sinh xung rung vi mô
+          { duration: 130, peak: 3 },   // Lượt 6: Chạm khẽ siêu nhỏ
+          { duration: 90, peak: 1 }     // Lượt 7: Triệt tiêu hoàn toàn tắt dần tuyệt đối
+        ];
+        
+        // Tự động triệt tiêu/hủy nảy ngay lập tức nếu khách hàng chạm/scroll vuốt thủ công
+        const abortHandler = () => {
+          if (activeBounceAnimation) {
+            cancelAnimationFrame(activeBounceAnimation);
+            activeBounceAnimation = null;
+          }
+          col.removeEventListener("touchstart", abortHandler);
+          col.removeEventListener("wheel", abortHandler);
+        };
+        col.addEventListener("touchstart", abortHandler, { passive: true });
+        col.addEventListener("wheel", abortHandler, { passive: true });
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          
+          let currentBounceIndex = -1;
+          let timeSum = 0;
+          for (let i = 0; i < bounces.length; i++) {
+            if (elapsed >= timeSum && elapsed < timeSum + bounces[i].duration) {
+              currentBounceIndex = i;
+              break;
+            }
+            timeSum += bounces[i].duration;
+          }
+
+          if (currentBounceIndex === -1) {
+            col.scrollTop = 0;
+            col.removeEventListener("touchstart", abortHandler);
+            col.removeEventListener("wheel", abortHandler);
+            activeBounceAnimation = null;
+            return;
+          }
+
+          const bounce = bounces[currentBounceIndex];
+          const timeInBounce = elapsed - timeSum;
+          const progress = timeInBounce / bounce.duration; 
+          
+          // Hàm số Parabol mô phỏng quỹ đạo rơi/nảy thực tế của trọng lực: f(x) = 4 * x * (1 - x)
+          const bounceFactor = 4 * progress * (1 - progress); 
+          
+          col.scrollTop = Math.min(bounceFactor * bounce.peak, maxScroll);
+
+          activeBounceAnimation = requestAnimationFrame(animate);
+        }
+
+        activeBounceAnimation = requestAnimationFrame(animate);
+      };
+    </script>
+  </body>
+</html>

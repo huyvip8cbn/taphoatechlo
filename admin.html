@@ -1,0 +1,1911 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hệ thống Quản Trị - Tạp Hoá Tech Lỏ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script src="data.js"></script>
+    <script>
+      const initialStoreData = window.storeData || {};
+      const themeColorName =
+        initialStoreData.shopSettings?.themeColor || "indigo";
+
+      const themeColors = {
+        orange: {
+          50: "#fff7ed",
+          100: "#ffedd5",
+          200: "#fed7aa",
+          300: "#fdba74",
+          400: "#fb923c",
+          500: "#f97316",
+          600: "#ea580c",
+          700: "#c2410c",
+          800: "#9a3412",
+          900: "#7c2d12",
+          950: "#431407",
+        },
+        green: {
+          50: "#f0fdf4",
+          100: "#dcfce7",
+          200: "#bbf7d0",
+          300: "#86efac",
+          400: "#4ade80",
+          500: "#22c55e",
+          600: "#16a34a",
+          700: "#15803d",
+          800: "#166534",
+          900: "#14532d",
+          950: "#052e16",
+        },
+        rose: {
+          50: "#fff1f2",
+          100: "#ffe4e6",
+          200: "#fecdd3",
+          300: "#fda4af",
+          400: "#fb7185",
+          500: "#f43f5e",
+          600: "#e11d48",
+          700: "#be123c",
+          800: "#9f1239",
+          900: "#881337",
+          950: "#4c0519",
+        },
+      };
+
+      if (themeColorName !== "indigo" && themeColors[themeColorName]) {
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                indigo: themeColors[themeColorName],
+              },
+            },
+          },
+        };
+      }
+    </script>
+    <style>
+      .hide-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .hide-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+    </style>
+    <script
+      type="module"
+      src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"
+    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+  </head>
+  <body class="bg-gray-50 text-gray-800 font-sans min-h-screen">
+    <!-- Password Protection Modal -->
+    <div
+      id="auth-screen"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-md p-4"
+    >
+      <div
+        class="bg-white border border-gray-100 rounded-2xl shadow-2xl p-6 sm:p-8 w-full max-w-sm text-center"
+      >
+        <div
+          class="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl shadow-inner"
+        >
+          <i class="fas fa-user-shield"></i>
+        </div>
+        <h2 class="text-2xl font-extrabold text-gray-900 mb-2">
+          Đăng Nhập Admin
+        </h2>
+        <p class="text-sm text-gray-500 mb-6">
+          Nhập mật khẩu quản trị viên để mở khoá tính năng sửa dữ liệu
+        </p>
+        <div class="mb-4">
+          <input
+            type="password"
+            id="auth-pass"
+            class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-3 text-center font-mono text-xl tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-gray-900"
+            placeholder="••••••••"
+            onkeyup="if (event.key === 'Enter') verifyAdmin();"
+          />
+        </div>
+        <div id="auth-error" class="text-sm font-bold text-red-500 mb-4 hidden">
+          <i class="fas fa-exclamation-circle"></i> Mật khẩu chưa đúng!
+        </div>
+        <button
+          onclick="verifyAdmin()"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md shadow-indigo-200"
+        >
+          Xác Nhận
+        </button>
+      </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="admin-panel" class="hidden flex-col min-h-screen">
+      <header
+        class="bg-white border-b border-gray-100 fixed top-0 left-0 right-0 h-16 z-40 shadow-sm flex items-center justify-between px-4 sm:px-6"
+      >
+        <div class="flex items-center gap-2">
+          <i class="fas fa-sliders-h text-indigo-600 text-xl"></i>
+          <h1 class="text-lg font-black text-gray-900">
+            Bảng Quản Trị Hệ Thống
+          </h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <button
+            onclick="triggerExportData()"
+            class="bg-green-600 hover:bg-green-700 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition-all shadow-md shadow-green-100 flex items-center gap-1.5"
+          >
+            <i class="fas fa-file-download"></i> XUẤT FILE DATA.JS
+          </button>
+          <button
+            onclick="logoutAdmin()"
+            class="text-gray-500 hover:text-red-600 bg-gray-100 hover:bg-red-50 p-2 rounded-xl transition-colors"
+          >
+            <i class="fas fa-sign-out-alt"></i>
+          </button>
+        </div>
+      </header>
+
+      <main
+        class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-24 pb-20 flex-grow grid grid-cols-1 lg:grid-cols-3 gap-8"
+      >
+        <!-- Left Side -->
+        <div class="lg:col-span-1 space-y-6">
+          <!-- Settings -->
+          <div
+            class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm"
+          >
+            <h3
+              class="text-base font-bold text-gray-900 border-b border-gray-50 pb-2 mb-4 flex items-center gap-1.5"
+            >
+              <i class="fas fa-cog text-gray-400"></i> Cấu hình chung
+            </h3>
+
+            <div
+              class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 mb-4"
+            >
+              <label
+                class="block text-[11px] font-bold text-indigo-700 uppercase mb-1"
+                ><i class="fas fa-folder-open"></i> Tiền tố thư mục cho
+                Logo/Banner/Chính sách</label
+              >
+              <div class="flex items-center gap-2">
+                <span
+                  class="text-xs font-bold text-gray-600 bg-gray-200 border border-gray-300 px-2 py-1.5 rounded-md"
+                  >Anh /</span
+                >
+                <input
+                  type="text"
+                  id="cfg-subfolder"
+                  class="flex-grow bg-white border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  placeholder="VD: Banners (để trống nếu ngoài cùng)"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-5">
+              <div>
+                <label
+                  class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+                  >Màu sắc Chủ đạo (Theme)</label
+                >
+                <div class="flex gap-3">
+                  <label class="cursor-pointer flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="cfg-theme"
+                      value="indigo"
+                      class="form-radio text-indigo-600"
+                      onchange="updateLiveSettings()"
+                      checked
+                    />
+                    <span
+                      class="w-5 h-5 rounded-full bg-indigo-600 border border-gray-200"
+                    ></span>
+                    <span class="text-sm font-medium">Xanh tím (Gốc)</span>
+                  </label>
+                  <label class="cursor-pointer flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="cfg-theme"
+                      value="orange"
+                      class="form-radio text-orange-600"
+                      onchange="updateLiveSettings()"
+                    />
+                    <span
+                      class="w-5 h-5 rounded-full bg-orange-600 border border-gray-200"
+                    ></span>
+                    <span class="text-sm font-medium">Cam ROG</span>
+                  </label>
+                  <label class="cursor-pointer flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="cfg-theme"
+                      value="green"
+                      class="form-radio text-green-600"
+                      onchange="updateLiveSettings()"
+                    />
+                    <span
+                      class="w-5 h-5 rounded-full bg-green-600 border border-gray-200"
+                    ></span>
+                    <span class="text-sm font-medium">Xanh Razer</span>
+                  </label>
+                  <label class="cursor-pointer flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="cfg-theme"
+                      value="rose"
+                      class="form-radio text-rose-600"
+                      onchange="updateLiveSettings()"
+                    />
+                    <span
+                      class="w-5 h-5 rounded-full bg-rose-600 border border-gray-200"
+                    ></span>
+                    <span class="text-sm font-medium">Hồng phớt</span>
+                  </label>
+                </div>
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+                  >Đường dẫn Logo</label
+                >
+                <p class="text-[11px] text-gray-500 mb-2 italic">
+                  💡 Khuyên dùng: 240 x 72 px (.PNG trong suốt)
+                </p>
+                <input
+                  type="text"
+                  id="cfg-logo"
+                  class="w-full bg-indigo-50 border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder-indigo-400"
+                  placeholder="Kéo thả 1 file ảnh logo vào đây..."
+                  onchange="updateLiveSettings()"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+                  >Ảnh Banner Slider (Mỗi dòng 1 link)</label
+                >
+                <p class="text-[11px] text-gray-500 mb-2 italic">
+                  💡 Khuyên dùng: 1200 x 400 px (.JPG). Kéo thả nhiều ảnh.
+                </p>
+                <textarea
+                  id="cfg-banners"
+                  rows="4"
+                  class="w-full bg-indigo-50 border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl px-3 py-2.5 text-xs text-gray-900 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 whitespace-nowrap overflow-x-auto transition-all placeholder-indigo-400"
+                  placeholder="Kéo thả file ảnh banner vào đây..."
+                  onchange="updateLiveSettings()"
+                ></textarea>
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+                  >Ảnh Chính Sách Mua Hàng</label
+                >
+                <p class="text-[11px] text-gray-500 mb-2 italic">
+                  💡 Khuyên dùng: Ảnh dài ngang 1200 x 400 px (Giống tỷ lệ
+                  banner) (Bỏ trống nếu ẩn)
+                </p>
+                <input
+                  type="text"
+                  id="cfg-policy"
+                  class="w-full bg-indigo-50 border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder-indigo-400"
+                  placeholder="Kéo thả ảnh chính sách vào đây..."
+                  onchange="updateLiveSettings()"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+                  >Ảnh Chào Mừng (Welcome Overlay)</label
+                >
+                <p class="text-[11px] text-gray-500 mb-2 italic">
+                  💡 Khuyên dùng: Ảnh ngang hoặc tùy chọn hiển thị lúc mới vào
+                  web để khách ấn vào và tự động kích hoạt nhạc.
+                </p>
+                <input
+                  type="text"
+                  id="cfg-welcome"
+                  class="w-full bg-indigo-50 border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder-indigo-400"
+                  placeholder="Kéo thả ảnh chào mừng vào đây..."
+                  onchange="updateLiveSettings()"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+                  >Video Quảng Cáo Dọc (Tỷ Lệ 9:16)</label
+                >
+                <p class="text-[11px] text-gray-500 mb-2 italic">
+                  💡 Khuyên dùng: Kéo thả trực tiếp file video (.mp4) có sẵn tải
+                  về từ máy vào đây để chạy mượt nhất. (Hạn chế dán link TikTok
+                  vì hay bị lỗi hiển thị).
+                </p>
+                <input
+                  type="text"
+                  id="cfg-promo-video"
+                  class="w-full bg-indigo-50 border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder-indigo-400"
+                  placeholder="Kéo thả trực tiếp file video (.mp4) vào đây..."
+                  onchange="updateLiveSettings()"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+                  >Ảnh Nền Pattern - Chế độ sáng</label
+                >
+                <p class="text-[11px] text-gray-500 mb-2 italic">
+                  💡 Nhập link ảnh hoặc kéo thả ảnh nền pattern cho chế độ sáng. (Để trống sẽ dùng họa tiết mặc định).
+                </p>
+                <input
+                  type="text"
+                  id="cfg-pattern-light"
+                  class="w-full bg-indigo-50 border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder-indigo-400"
+                  placeholder="Kéo thả hoặc dán link ảnh pattern (Sáng) vào đây..."
+                  onchange="updateLiveSettings()"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+                  >Ảnh Nền Pattern - Chế độ tối</label
+                >
+                <p class="text-[11px] text-gray-500 mb-2 italic">
+                  💡 Nhập link ảnh hoặc kéo thả ảnh nền pattern cho chế độ tối. (Để trống sẽ dùng họa tiết mặc định).
+                </p>
+                <input
+                  type="text"
+                  id="cfg-pattern-dark"
+                  class="w-full bg-indigo-50 border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder-indigo-400"
+                  placeholder="Kéo thả hoặc dán link ảnh pattern (Tối) vào đây..."
+                  onchange="updateLiveSettings()"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+                  >Kích thước lặp họa tiết Pattern (px)</label
+                >
+                <p class="text-[11px] text-gray-500 mb-2 italic">
+                  💡 Điền kích thước hiển thị (ví dụ: 250 hoặc 300). Để trống sẽ tự đặt mặc định là 250px và tự khóa kích thước (không bị thay đổi/phóng to khi zoom trình duyệt).
+                </p>
+                <input
+                  type="number"
+                  id="cfg-pattern-size"
+                  class="w-full bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all mb-4"
+                  placeholder="Mặc định: 250"
+                  onchange="updateLiveSettings()"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+                  >Chế độ hiển thị ảnh nền</label
+                >
+                <p class="text-[11px] text-gray-500 mb-2 italic">
+                  💡 Nếu bạn dùng ảnh nền lớn hoặc ảnh căn vừa khít trang web, hãy chọn "Vừa khít 100% chiều ngang" hoặc "Trải rộng đầy màn hình" để ảnh đẹp hoàn hảo trên cả máy tính & điện thoại mà ko bị mờ hay phóng to zoom lệch.
+                </p>
+                <select
+                  id="cfg-pattern-mode"
+                  class="w-full bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all font-medium text-indigo-900"
+                  onchange="updateLiveSettings()"
+                >
+                  <option value="repeat">Lặp lại liên tục (Ô gạch / Tile Repeat - Dùng cho họa tiết nhỏ lặp lại)</option>
+                  <option value="width100">Vừa khít 100% chiều ngang màn hình (Khuyên dùng cho ảnh thiết kế ngang vừa vặn với web)</option>
+                  <option value="cover">Trải rộng đầy màn hình (Cố định che phủ - Hợp với hình nền panorama lớn)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- THÔNG TIN LIÊN HỆ ĐỘNG -->
+            <div class="mt-6 pt-5 border-t border-gray-100">
+              <label
+                class="block text-xs font-bold text-indigo-700 uppercase mb-3"
+                ><i class="fas fa-address-book"></i> Cấu hình Thông tin liên
+                hệ</label
+              >
+              <div class="space-y-4">
+                <div>
+                  <label
+                    class="block text-xs font-bold text-gray-500 uppercase mb-1"
+                    >Số Zalo</label
+                  >
+                  <input
+                    type="text"
+                    id="cfg-zalo"
+                    class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="VD: 0941428997 (Để trống sẽ ẩn)"
+                    onchange="updateLiveSettings()"
+                  />
+                </div>
+                <div>
+                  <label
+                    class="block text-xs font-bold text-gray-500 uppercase mb-1"
+                    >Link Facebook</label
+                  >
+                  <input
+                    type="text"
+                    id="cfg-facebook"
+                    class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="https://facebook.com/... (Để trống sẽ ẩn)"
+                    onchange="updateLiveSettings()"
+                  />
+                </div>
+                <div>
+                  <label
+                    class="block text-xs font-bold text-gray-500 uppercase mb-1"
+                    >Link TikTok</label
+                  >
+                  <input
+                    type="text"
+                    id="cfg-tiktok"
+                    class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="https://tiktok.com/... (Để trống sẽ ẩn)"
+                    onchange="updateLiveSettings()"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Categories -->
+          <div
+            class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm"
+          >
+            <div
+              class="flex justify-between items-center border-b border-gray-50 pb-2 mb-4"
+            >
+              <h3
+                class="text-base font-bold text-gray-900 flex items-center gap-1.5"
+              >
+                <i class="fas fa-tags text-gray-400"></i> Danh mục chủ đề
+              </h3>
+              <button
+                onclick="openCategoryModal()"
+                class="text-xs font-bold text-indigo-600 hover:bg-indigo-50 border border-indigo-200 bg-white px-2.5 py-1 rounded-lg transition-all flex items-center gap-1"
+              >
+                <i class="fas fa-plus"></i> Thêm mới
+              </button>
+            </div>
+            <div id="admin-cat-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Right Side: Products -->
+        <div
+          class="lg:col-span-2 bg-white border border-gray-100 rounded-2xl p-5 shadow-sm"
+        >
+          <div
+            class="flex flex-wrap gap-4 items-center justify-between border-b border-gray-50 pb-3 mb-6"
+          >
+            <div>
+              <h3 class="text-lg font-bold text-gray-900">
+                Quản lý kho sản phẩm
+              </h3>
+              <p class="text-xs text-gray-400 font-medium">
+                Bấm Thêm mới để thêm món review hoặc Sửa/Xoá thông tin
+              </p>
+            </div>
+            <button
+              onclick="openProductModal()"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all shadow-md shadow-indigo-100 flex items-center gap-1"
+            >
+              <i class="fas fa-plus-circle"></i> Thêm Sản Phẩm
+            </button>
+          </div>
+          <div id="admin-products-container" class="space-y-8"></div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Category Modal -->
+    <div
+      id="cat-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4"
+    >
+      <div
+        class="bg-white border border-gray-100 rounded-2xl shadow-2xl w-full max-w-sm p-5 transform transition-all scale-95 opacity-0"
+        id="cat-modal-content"
+      >
+        <h3 id="cat-modal-title" class="text-lg font-bold text-gray-900 mb-4">
+          Thêm Chủ Đề Mới
+        </h3>
+        <input type="hidden" id="form-cat-id" />
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-gray-400 uppercase mb-1"
+            >Tên chủ đề (Ví dụ: Chuột Gaming)</label
+          >
+          <input
+            type="text"
+            id="form-cat-name"
+            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-gray-400 uppercase mb-1"
+            >Danh mục cha (Tuỳ chọn)</label
+          >
+          <select
+            id="form-cat-parent"
+            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="">-- Danh mục gốc --</option>
+          </select>
+          <p class="text-[11px] text-gray-400 mt-1 italic">
+            Chọn nếu muốn mục này thành mục con.
+          </p>
+        </div>
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-gray-50">
+          <button
+            onclick="closeModal('cat-modal')"
+            class="px-4 py-2 text-sm text-gray-500 font-bold hover:bg-gray-100 rounded-xl transition-colors"
+          >
+            Hủy
+          </button>
+          <button
+            onclick="saveCategory()"
+            class="px-4 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow transition-all"
+          >
+            Lưu Lại
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div
+      id="prod-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4"
+    >
+      <div
+        class="bg-white border border-gray-100 rounded-2xl shadow-2xl w-full max-w-xl p-5 max-h-[90vh] overflow-y-auto flex flex-col transform transition-all scale-95 opacity-0"
+        id="prod-modal-content"
+      >
+        <h3 id="prod-modal-title" class="text-xl font-bold text-gray-900 mb-4">
+          Thêm Sản Phẩm Mới
+        </h3>
+        <input type="hidden" id="form-prod-id" />
+
+        <div class="space-y-4 flex-grow hide-scrollbar pr-1 pb-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                class="block text-xs font-bold text-gray-400 uppercase mb-1"
+                >Thuộc chủ đề</label
+              >
+              <select
+                id="form-prod-category"
+                class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              ></select>
+            </div>
+            <div>
+              <label
+                class="block text-xs font-bold text-gray-400 uppercase mb-1"
+                >Tên sản phẩm</label
+              >
+              <input
+                type="text"
+                id="form-prod-name"
+                class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label
+                class="block text-xs font-bold text-gray-400 uppercase mb-1"
+                >Mức giá hiển thị</label
+              >
+              <input
+                type="text"
+                id="form-prod-price"
+                class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="Ví dụ: 4.500.000"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-xs font-bold text-gray-400 uppercase mb-1"
+                >Trạng thái kho</label
+              >
+              <select
+                id="form-prod-status"
+                class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="available">Còn hàng</option>
+                <option value="out_of_stock">Hết hàng</option>
+                <option value="order_10_days">Order 10 ngày</option>
+              </select>
+            </div>
+            <div>
+              <label
+                class="block text-xs font-bold text-gray-400 uppercase mb-1"
+                >Nhãn (Badge)</label
+              >
+              <select
+                id="form-prod-badge"
+                class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
+              >
+                <option value="">-- Trống --</option>
+                <option value="hot">HOT 🔥</option>
+                <option value="new">MỚI ✨</option>
+                <option value="sale">GIẢM SỐC</option>
+              </select>
+            </div>
+          </div>
+
+          <div
+            class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-4 mt-2"
+          >
+            <label
+              class="block text-xs font-bold text-indigo-700 uppercase mb-1"
+              ><i class="fas fa-folder-open"></i> Tiền tố thư mục cho tính năng
+              Kéo thả</label
+            >
+            <p class="text-[11px] text-gray-500 mb-2">
+              Dùng dấu gạch chéo <strong>/</strong> để lồng vô hạn các thư mục
+              con. Ví dụ: Ban phim co/Keychron/Q1
+            </p>
+            <div class="flex items-center gap-2">
+              <span
+                class="text-sm font-bold text-gray-600 bg-gray-200 border border-gray-300 px-3 py-2 rounded-lg"
+                >Anh /</span
+              >
+              <input
+                type="text"
+                id="form-prod-subfolder"
+                class="flex-grow bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="VD: Ban phim co/Keychron"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase mb-1"
+              >Ảnh Chính (Thumbnail)</label
+            >
+            <input
+              type="text"
+              id="form-prod-image"
+              class="w-full bg-white border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder-indigo-300"
+              placeholder="Kéo thả 1 file ảnh vào đây, hoặc gõ thủ công..."
+            />
+          </div>
+
+          <div class="bg-gray-50 border border-gray-200 rounded-xl p-4">
+            <label class="block text-xs font-bold text-gray-500 uppercase mb-2"
+              >Thư viện Ảnh & Video Mở rộng</label
+            >
+            <div
+              id="media-drop-zone"
+              class="w-full border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-white hover:border-indigo-400 transition-colors cursor-pointer mb-3"
+            >
+              <i
+                class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"
+              ></i>
+              <p class="text-sm text-gray-600 font-medium">
+                Kéo thả ảnh/video từ máy tính vào đây
+              </p>
+              <p class="text-xs text-gray-400 mt-1">
+                (Bạn có thể kéo thả nhiều file cùng lúc)
+              </p>
+            </div>
+            <div class="flex gap-2 mb-3">
+              <input
+                type="text"
+                id="manual-media-input"
+                class="flex-grow bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="Hoặc dán link Youtube / GG Drive vào đây..."
+                onkeyup="if (event.key === 'Enter') addManualMedia();"
+              />
+              <button
+                type="button"
+                onclick="addManualMedia()"
+                class="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors"
+              >
+                Thêm
+              </button>
+            </div>
+            <div
+              id="media-chips-container"
+              class="flex flex-col gap-2 max-h-40 overflow-y-auto hide-scrollbar"
+            ></div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-gray-400 uppercase"
+                >Thông số kỹ thuật</label
+              >
+              <button
+                type="button"
+                onclick="formatTextBold('form-prod-specs')"
+                class="w-6 h-6 flex items-center justify-center bg-gray-200 hover:bg-gray-300 text-gray-700 rounded text-sm transition-colors font-bold"
+                title="In đậm (Bôi đen chữ rồi ấn)"
+              >
+                B
+              </button>
+            </div>
+            <textarea
+              id="form-prod-specs"
+              rows="3"
+              class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-900 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="- Layout 75%&#10;- Kết nối bluetooth..."
+            ></textarea>
+          </div>
+
+          <!-- LINK THAM KHẢO SO SÁNH GIÁ -->
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase mb-1"
+              >Các Link tham khảo & So sánh giá</label
+            >
+            <textarea
+              id="form-prod-reference"
+              rows="3"
+              class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm text-blue-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-gray-400"
+              placeholder="Mỗi dòng 1 link trực tuyến kèm giá trị (Cách nhau bởi dấu |).&#10;Ví dụ: https://shopee.vn/san-pham... | 850000"
+            ></textarea>
+          </div>
+
+          <!-- CHÍNH SÁCH MUA HÀNG -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-gray-400 uppercase"
+                >Dòng Chính Sách Mua Hàng</label
+              >
+              <div class="flex gap-1">
+                <button
+                  type="button"
+                  onclick="toggleEmojiPicker(event, 'form-prod-policy')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors text-indigo-500"
+                  title="Mở bảng Emoji"
+                >
+                  <i class="fas fa-smile"></i>
+                </button>
+                <div class="w-px bg-gray-300 my-1 mx-0.5"></div>
+                <button
+                  type="button"
+                  onclick="formatTextBold('form-prod-policy')"
+                  class="w-6 h-6 flex items-center justify-center bg-gray-200 hover:bg-gray-300 text-gray-700 rounded text-sm transition-colors font-bold"
+                  title="In đậm (Bôi đen chữ rồi ấn)"
+                >
+                  B
+                </button>
+                <div class="w-px bg-gray-300 my-1 mx-0.5"></div>
+                <button
+                  type="button"
+                  onclick="insertEmoji('form-prod-policy', '⚠️')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors"
+                >
+                  ⚠️
+                </button>
+                <button
+                  type="button"
+                  onclick="insertEmoji('form-prod-policy', '✅')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors"
+                >
+                  ✅
+                </button>
+                <button
+                  type="button"
+                  onclick="insertEmoji('form-prod-policy', '🔥')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors"
+                >
+                  🔥
+                </button>
+                <button
+                  type="button"
+                  onclick="insertEmoji('form-prod-policy', '🎁')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors"
+                >
+                  🎁
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="form-prod-policy"
+              rows="3"
+              class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Ví dụ: Bảo hành 12 tháng, lỗi 1 đổi 1 trong 7 ngày..."
+            ></textarea>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-gray-400 uppercase"
+                >Cảm nhận đánh giá cá nhân</label
+              >
+              <div class="flex gap-1">
+                <button
+                  type="button"
+                  onclick="toggleEmojiPicker(event, 'form-prod-review')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors text-indigo-500"
+                  title="Mở bảng Emoji"
+                >
+                  <i class="fas fa-smile"></i>
+                </button>
+                <div class="w-px bg-gray-300 my-1 mx-0.5"></div>
+                <button
+                  type="button"
+                  onclick="formatTextBold('form-prod-review')"
+                  class="w-6 h-6 flex items-center justify-center bg-gray-200 hover:bg-gray-300 text-gray-700 rounded text-sm transition-colors font-bold"
+                  title="In đậm (Bôi đen chữ rồi ấn)"
+                >
+                  B
+                </button>
+                <div class="w-px bg-gray-300 my-1 mx-0.5"></div>
+                <button
+                  type="button"
+                  onclick="insertEmoji('form-prod-review', '‼️')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors"
+                >
+                  ‼️
+                </button>
+                <button
+                  type="button"
+                  onclick="insertEmoji('form-prod-review', '👉')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors"
+                >
+                  👉
+                </button>
+                <button
+                  type="button"
+                  onclick="insertEmoji('form-prod-review', '👍')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors"
+                >
+                  👍
+                </button>
+                <button
+                  type="button"
+                  onclick="insertEmoji('form-prod-review', '❤️')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors"
+                >
+                  ❤️
+                </button>
+                <button
+                  type="button"
+                  onclick="insertEmoji('form-prod-review', '⭐')"
+                  class="w-6 h-6 flex items-center justify-center hover:bg-gray-200 rounded text-sm transition-colors"
+                >
+                  ⭐
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="form-prod-review"
+              rows="3"
+              class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Gõ cực sướng..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div
+          class="flex justify-end gap-2.5 pt-4 border-t border-gray-50 mt-auto flex-shrink-0"
+        >
+          <button
+            onclick="closeModal('prod-modal')"
+            class="px-4 py-2 text-sm text-gray-500 font-bold hover:bg-gray-100 rounded-xl transition-colors"
+          >
+            Hủy
+          </button>
+          <button
+            onclick="saveProduct()"
+            class="px-5 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow transition-all"
+          >
+            Lưu Lại
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Emoji Picker Container -->
+    <div
+      id="emoji-picker-container"
+      class="hidden fixed z-[100] shadow-[0_10px_40px_rgba(0,0,0,0.2)] rounded-xl overflow-hidden border border-gray-200 bg-white"
+    >
+      <emoji-picker class="light"></emoji-picker>
+    </div>
+
+    <!-- Script Data JS -->
+    <script>
+      const myPassword = "admin888";
+      let storeData = window.storeData || {
+        shopSettings: {
+          logoUrl: "",
+          banners: [],
+          policyImageUrl: "",
+          zalo: "",
+          facebook: "",
+          tiktok: "",
+        },
+        categories: [],
+        products: [],
+      };
+      let activeMediaList = [];
+
+      function backupToLocal() {
+        localStorage.setItem("techStoreBackup", JSON.stringify(storeData));
+      }
+
+      let currentEmojiTarget = null;
+      window.toggleEmojiPicker = function (event, targetId) {
+        event.stopPropagation();
+        const container = document.getElementById("emoji-picker-container");
+        if (
+          !container.classList.contains("hidden") &&
+          currentEmojiTarget === targetId
+        ) {
+          container.classList.add("hidden");
+          currentEmojiTarget = null;
+          return;
+        }
+
+        currentEmojiTarget = targetId;
+        container.classList.remove("hidden");
+
+        const rect = event.currentTarget.getBoundingClientRect();
+        let top = rect.bottom + 5;
+        let right = window.innerWidth - rect.right;
+
+        if (top + 400 > window.innerHeight) {
+          top = rect.top - 405;
+        }
+
+        container.style.top = top + "px";
+        container.style.right = right + "px";
+      };
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const picker = document.querySelector("emoji-picker");
+        if (picker) {
+          picker.addEventListener("emoji-click", (event) => {
+            if (currentEmojiTarget) {
+              insertEmoji(currentEmojiTarget, event.detail.unicode);
+            }
+          });
+        }
+
+        document.addEventListener("click", (e) => {
+          const container = document.getElementById("emoji-picker-container");
+          if (container && !container.classList.contains("hidden")) {
+            if (
+              !container.contains(e.target) &&
+              !e.target.closest('button[onclick^="toggleEmojiPicker"]')
+            ) {
+              container.classList.add("hidden");
+              currentEmojiTarget = null;
+            }
+          }
+        });
+      });
+
+      window.insertEmoji = function (targetId, emoji) {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        const text = el.value;
+        el.value = text.substring(0, start) + emoji + text.substring(end);
+        el.selectionStart = el.selectionEnd = start + emoji.length;
+        el.focus();
+      };
+
+      window.formatTextBold = function (targetId) {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        const text = el.value;
+        const selectedText = text.substring(start, end);
+        const before = text.substring(0, start);
+        const after = text.substring(end);
+        
+        let insertedText = "";
+        if (selectedText.length > 0) {
+            insertedText = `**${selectedText}**`;
+        } else {
+            insertedText = `****`;
+        }
+
+        el.value = before + insertedText + after;
+        
+        if (selectedText.length > 0) {
+            el.selectionStart = el.selectionEnd = start + insertedText.length;
+        } else {
+            el.selectionStart = el.selectionEnd = start + 2;
+        }
+        el.focus();
+      };
+
+      function verifyAdmin() {
+        const input = document.getElementById("auth-pass").value;
+        if (input === myPassword) {
+          document.getElementById("auth-screen").classList.add("hidden");
+          document.getElementById("admin-panel").classList.remove("hidden");
+          initAdminDashboard();
+        } else {
+          const error = document.getElementById("auth-error");
+          error.classList.remove("hidden");
+          setTimeout(() => error.classList.add("hidden"), 2000);
+        }
+      }
+
+      function logoutAdmin() {
+        document.getElementById("auth-pass").value = "";
+        document.getElementById("admin-panel").classList.add("hidden");
+        document.getElementById("auth-screen").classList.remove("hidden");
+      }
+
+      function initAdminDashboard() {
+        const backup = localStorage.getItem("techStoreBackup");
+        if (backup) {
+          if (
+            confirm(
+              "⚠️ PHÁT HIỆN DỮ LIỆU CHƯA LƯU!\n\nCó vẻ lần trước bạn đang sửa dở thì bị tắt trình duyệt.\n\nBạn có muốn khôi phục lại không?",
+            )
+          ) {
+            storeData = JSON.parse(backup);
+          } else {
+            localStorage.removeItem("techStoreBackup");
+          }
+        }
+
+        const themeColor = storeData.shopSettings?.themeColor || "indigo";
+        const themeRadios = document.getElementsByName("cfg-theme");
+        for (let radio of themeRadios) {
+          if (radio.value === themeColor) {
+            radio.checked = true;
+          }
+        }
+
+        document.getElementById("cfg-logo").value =
+          storeData.shopSettings?.logoUrl || "";
+        document.getElementById("cfg-banners").value = (
+          storeData.shopSettings?.banners || []
+        ).join("\n");
+        document.getElementById("cfg-policy").value =
+          storeData.shopSettings?.policyImageUrl || "";
+        document.getElementById("cfg-welcome").value =
+          storeData.shopSettings?.welcomeImageUrl || "";
+        document.getElementById("cfg-promo-video").value =
+          storeData.shopSettings?.promoVideoUrl || "";
+        document.getElementById("cfg-pattern-light").value =
+          storeData.shopSettings?.patternLightUrl || "";
+        document.getElementById("cfg-pattern-dark").value =
+          storeData.shopSettings?.patternDarkUrl || "";
+        document.getElementById("cfg-pattern-size").value =
+          storeData.shopSettings?.patternSize || "";
+        document.getElementById("cfg-pattern-mode").value =
+          storeData.shopSettings?.patternMode || "repeat";
+
+        // Nạp thông tin mạng xã hội
+        document.getElementById("cfg-zalo").value =
+          storeData.shopSettings?.zalo !== undefined
+            ? storeData.shopSettings.zalo
+            : "0941428997";
+        document.getElementById("cfg-facebook").value =
+          storeData.shopSettings?.facebook !== undefined
+            ? storeData.shopSettings.facebook
+            : "https://www.facebook.com/huy.ao.385905";
+        document.getElementById("cfg-tiktok").value =
+          storeData.shopSettings?.tiktok !== undefined
+            ? storeData.shopSettings.tiktok
+            : "https://www.tiktok.com/@huynghiensetup";
+
+        renderAdminCategories();
+        renderAdminProducts();
+        updateCategoryDropdown();
+      }
+
+      function updateLiveSettings() {
+        if (!storeData.shopSettings)
+          storeData.shopSettings = {
+            logoUrl: "",
+            banners: [],
+            policyImageUrl: "",
+            themeColor: "indigo",
+          };
+
+        const themeRadios = document.getElementsByName("cfg-theme");
+        for (let radio of themeRadios) {
+          if (radio.checked) {
+            storeData.shopSettings.themeColor = radio.value;
+          }
+        }
+
+        const cleanPathUrl = (val) => {
+          if (!val) return "";
+          return val.trim().replace(/\\/g, '/');
+        };
+
+        const logoUrl = cleanPathUrl(document.getElementById("cfg-logo").value);
+        document.getElementById("cfg-logo").value = logoUrl;
+        storeData.shopSettings.logoUrl = logoUrl;
+
+        const rawBanners = document.getElementById("cfg-banners").value.trim();
+        const cleanedBanners = rawBanners
+          .split("\n")
+          .map((l) => cleanPathUrl(l))
+          .filter((l) => l.length > 0);
+        document.getElementById("cfg-banners").value = cleanedBanners.join("\n");
+        storeData.shopSettings.banners = cleanedBanners;
+
+        const policyUrl = cleanPathUrl(document.getElementById("cfg-policy").value);
+        document.getElementById("cfg-policy").value = policyUrl;
+        storeData.shopSettings.policyImageUrl = policyUrl;
+
+        const welcomeUrl = cleanPathUrl(document.getElementById("cfg-welcome").value);
+        document.getElementById("cfg-welcome").value = welcomeUrl;
+        storeData.shopSettings.welcomeImageUrl = welcomeUrl;
+
+        const promoVideoUrl = cleanPathUrl(document.getElementById("cfg-promo-video").value);
+        document.getElementById("cfg-promo-video").value = promoVideoUrl;
+        storeData.shopSettings.promoVideoUrl = promoVideoUrl;
+
+        const patternLightUrl = cleanPathUrl(document.getElementById("cfg-pattern-light").value);
+        document.getElementById("cfg-pattern-light").value = patternLightUrl;
+        storeData.shopSettings.patternLightUrl = patternLightUrl;
+
+        const patternDarkUrl = cleanPathUrl(document.getElementById("cfg-pattern-dark").value);
+        document.getElementById("cfg-pattern-dark").value = patternDarkUrl;
+        storeData.shopSettings.patternDarkUrl = patternDarkUrl;
+
+        const patternSizeVal = document.getElementById("cfg-pattern-size").value.trim();
+        storeData.shopSettings.patternSize = patternSizeVal ? parseInt(patternSizeVal, 10) : "";
+
+        storeData.shopSettings.patternMode = document.getElementById("cfg-pattern-mode").value;
+
+        // Lưu thông tin mạng xã hội
+        storeData.shopSettings.zalo = document
+          .getElementById("cfg-zalo")
+          .value.trim();
+        storeData.shopSettings.facebook = document
+          .getElementById("cfg-facebook")
+          .value.trim();
+        storeData.shopSettings.tiktok = document
+          .getElementById("cfg-tiktok")
+          .value.trim();
+
+        backupToLocal();
+      }
+
+      function renderAdminCategories() {
+        const container = document.getElementById("admin-cat-list");
+        if (!storeData.categories || storeData.categories.length === 0) {
+          container.innerHTML = `<p class="text-xs text-gray-400 italic text-center py-4">Chưa có chủ đề nào.</p>`;
+          return;
+        }
+
+        const roots = storeData.categories.filter((c) => !c.parentId);
+        let html = '<div id="sortable-roots" class="space-y-1">';
+        roots.forEach((root) => {
+          html += `
+            <div data-id="${root.id}" class="root-item">
+                <div class="flex items-center justify-between bg-gray-50 border border-gray-100 px-3 py-2 rounded-xl text-sm mb-1 root-handle cursor-move hover:border-indigo-300 transition-colors">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-grip-vertical text-gray-400"></i>
+                        <span class="font-bold text-gray-800">${root.name}</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="openCategoryModal('${root.id}', '${root.name.replace(/'/g, "\\'")}')" class="text-gray-400 hover:text-indigo-600 p-1"><i class="fas fa-edit"></i></button>
+                        <button onclick="deleteCategory('${root.id}')" class="text-gray-400 hover:text-red-600 p-1"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                </div>
+                <div class="sortable-children pl-4 space-y-1 mt-1" data-parent-id="${root.id}">`;
+          const children = storeData.categories.filter(
+            (c) => c.parentId === root.id,
+          );
+          children.forEach((child) => {
+            html += `
+                <div data-id="${child.id}" class="flex items-center justify-between bg-gray-50/50 border border-l-2 border-l-indigo-200 border-gray-100 border-t-0 px-3 py-1.5 rounded-r-xl rounded-l-none text-sm mb-1 child-handle cursor-move hover:border-indigo-300 transition-colors">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-grip-vertical text-gray-400"></i>
+                        <span class="font-medium text-gray-600">${child.name}</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="openCategoryModal('${child.id}', '${child.name.replace(/'/g, "\\'")}')" class="text-gray-400 hover:text-indigo-600 p-1"><i class="fas fa-edit"></i></button>
+                        <button onclick="deleteCategory('${child.id}')" class="text-gray-400 hover:text-red-600 p-1"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                </div>`;
+          });
+          html += `</div></div>`;
+        });
+        html += `</div>`;
+
+        container.innerHTML = html;
+
+        setTimeout(() => {
+          const rootsContainer = document.getElementById("sortable-roots");
+          if (rootsContainer) {
+            new Sortable(rootsContainer, {
+              group: "roots",
+              handle: ".root-handle",
+              animation: 150,
+              onEnd: function () {
+                reorderCategories();
+              },
+            });
+          }
+
+          const childrenContainers =
+            document.querySelectorAll(".sortable-children");
+          childrenContainers.forEach((cc) => {
+            new Sortable(cc, {
+              group: "children-" + cc.getAttribute("data-parent-id"),
+              handle: ".child-handle",
+              animation: 150,
+              onEnd: function () {
+                reorderCategories();
+              },
+            });
+          });
+        }, 50);
+      }
+
+      window.reorderCategories = function () {
+        const rootsContainer = document.getElementById("sortable-roots");
+        if (!rootsContainer) return;
+
+        let newCatArray = [];
+
+        const rootItems = rootsContainer.querySelectorAll(".root-item");
+        rootItems.forEach((rootEl) => {
+          const rootId = rootEl.getAttribute("data-id");
+          const rootCat = storeData.categories.find((c) => c.id === rootId);
+          if (rootCat) newCatArray.push(rootCat);
+
+          const childItems = rootEl.querySelectorAll(".child-handle");
+          childItems.forEach((childEl) => {
+            const childId = childEl
+              .closest("[data-id]")
+              .getAttribute("data-id");
+            const childCat = storeData.categories.find((c) => c.id === childId);
+            if (childCat) newCatArray.push(childCat);
+          });
+        });
+
+        storeData.categories.forEach((c) => {
+          if (!newCatArray.find((nc) => nc.id === c.id)) {
+            newCatArray.push(c);
+          }
+        });
+
+        storeData.categories = newCatArray;
+        backupToLocal();
+        updateCategoryDropdown();
+        renderAdminProducts();
+      };
+
+      function renderAdminProducts() {
+        const container = document.getElementById("admin-products-container");
+        if (!storeData.categories || storeData.categories.length === 0) {
+          container.innerHTML = `<div class="text-center py-12 border border-dashed border-gray-200 rounded-xl text-gray-400 text-sm">Hãy tạo ít nhất một chủ đề bên trái trước.</div>`;
+          return;
+        }
+
+        let html = "";
+        storeData.categories.forEach((cat) => {
+          const catProducts = (storeData.products || []).filter(
+            (p) => p.categoryId === cat.id,
+          );
+          html += `<div class="border border-gray-100 rounded-xl p-4 bg-gray-50/50">
+                    <div class="flex items-center gap-2 font-black text-gray-900 text-sm border-b border-gray-100 pb-2 mb-3">
+                        <i class="fas fa-folder-open text-indigo-500"></i> ${cat.name} (${catProducts.length})
+                    </div>`;
+
+          if (catProducts.length === 0) {
+            html += `<p class="text-xs text-gray-400 italic py-2">Chưa có vật phẩm.</p>`;
+          } else {
+            html += `<div class="space-y-2 flex flex-col gap-2 sortable-products" data-category-id="${cat.id}">`;
+            catProducts.forEach((p) => {
+              let statusText =
+                p.status === "out_of_stock"
+                  ? "Hết hàng"
+                  : p.status === "order_10_days"
+                    ? "Order 10 ngày"
+                    : "Còn hàng";
+              let statusClass =
+                p.status === "out_of_stock"
+                  ? "text-red-600 bg-red-50"
+                  : p.status === "order_10_days"
+                    ? "text-amber-600 bg-amber-50"
+                    : "text-green-600 bg-green-50";
+
+              html += `<div data-id="${p.id}" class="bg-white border border-gray-100 p-3 rounded-xl flex items-center justify-between gap-4 shadow-sm prod-item prod-handle cursor-move hover:border-indigo-300 transition-colors">
+                            <div class="flex items-center gap-3 overflow-hidden">
+                                <i class="fas fa-grip-vertical text-gray-400 flex-shrink-0"></i>
+                                <img src="${p.mainImage}" class="w-10 h-10 object-cover rounded-lg bg-gray-100 flex-shrink-0" onerror="this.src='https://placehold.co/100x100/f3f4f6/a5b4fc?text=No'">
+                                <div class="truncate">
+                                    <h4 class="font-bold text-gray-800 text-sm truncate max-w-[150px] sm:max-w-xs md:max-w-md">${p.name}</h4>
+                                    <span class="text-xs font-black text-indigo-600">${p.price}đ</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${statusClass} ml-2">${statusText}</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-1 flex-shrink-0">
+                                <button onclick="duplicateProduct('${p.id}')" class="text-green-600 bg-green-50 hover:bg-green-100 text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors" title="Nhân bản"><i class="fas fa-copy"></i></button>
+                                <button onclick="openProductModal('${p.id}')" class="text-indigo-600 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors" title="Chỉnh sửa"><i class="fas fa-edit"></i></button>
+                                <button onclick="deleteProduct('${p.id}')" class="text-red-600 bg-red-50 hover:bg-red-100 text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors" title="Xóa"><i class="fas fa-trash-alt"></i></button>
+                            </div>
+                        </div>`;
+            });
+            html += `</div>`;
+          }
+          html += `</div>`;
+        });
+        container.innerHTML = html;
+
+        setTimeout(() => {
+          const prodContainers =
+            document.querySelectorAll(".sortable-products");
+          prodContainers.forEach((pc) => {
+            new Sortable(pc, {
+              group: "products-" + pc.getAttribute("data-category-id"),
+              handle: ".prod-handle",
+              animation: 150,
+              onEnd: function () {
+                reorderProducts();
+              },
+            });
+          });
+        }, 50);
+      }
+
+      window.reorderProducts = function () {
+        const prodContainers = document.querySelectorAll(".sortable-products");
+        let newProdArray = [];
+
+        prodContainers.forEach((pc) => {
+          const items = pc.querySelectorAll(".prod-item");
+          items.forEach((item) => {
+            const pId = item.getAttribute("data-id");
+            const pObj = storeData.products.find((p) => p.id === pId);
+            if (pObj) newProdArray.push(pObj);
+          });
+        });
+
+        storeData.products.forEach((p) => {
+          if (!newProdArray.find((np) => np.id === p.id)) {
+            newProdArray.push(p);
+          }
+        });
+
+        storeData.products = newProdArray;
+        backupToLocal();
+      };
+
+      function updateCategoryDropdown() {
+        const select = document.getElementById("form-prod-category");
+        if (!storeData.categories || storeData.categories.length === 0) {
+          select.innerHTML = `<option value="">-- Chưa có danh mục --</option>`;
+          return;
+        }
+
+        const roots = storeData.categories.filter((c) => !c.parentId);
+        let html = "";
+        roots.forEach((root) => {
+          html += `<option value="${root.id}">${root.name}</option>`;
+          const children = storeData.categories.filter(
+            (c) => c.parentId === root.id,
+          );
+          children.forEach((child) => {
+            html += `<option value="${child.id}">--- ${child.name}</option>`;
+          });
+        });
+        select.innerHTML = html;
+      }
+
+      function renderMediaList() {
+        const container = document.getElementById("media-chips-container");
+        if (activeMediaList.length === 0) {
+          container.innerHTML = `<p class="text-xs text-gray-400 italic text-center py-2">Chưa có ảnh/video nào.</p>`;
+          return;
+        }
+        container.innerHTML = activeMediaList
+          .map((url, index) => {
+            const isYoutube =
+              url.includes("youtube.com") || url.includes("youtu.be");
+            const icon = isYoutube
+              ? "fa-youtube text-red-500"
+              : url.includes(".mp4")
+                ? "fa-video text-blue-500"
+                : "fa-image text-indigo-500";
+            return `
+                <div class="flex items-center justify-between bg-white border border-gray-200 p-2 rounded-lg shadow-sm group">
+                    <div class="flex items-center gap-2 overflow-hidden">
+                        <i class="fab ${icon} flex-shrink-0"></i>
+                        <span class="text-sm text-gray-700 truncate">${url}</span>
+                    </div>
+                    <button type="button" onclick="removeMedia(${index})" class="text-gray-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-md transition-colors"><i class="fas fa-times"></i></button>
+                </div>
+            `;
+          })
+          .join("");
+      }
+
+      function addManualMedia() {
+        const input = document.getElementById("manual-media-input");
+        const val = input.value.trim();
+        if (val) {
+          activeMediaList.push(val);
+          input.value = "";
+          renderMediaList();
+        }
+      }
+
+      function removeMedia(index) {
+        activeMediaList.splice(index, 1);
+        renderMediaList();
+      }
+
+      function getBaseFolder() {
+        let sub = document.getElementById("form-prod-subfolder").value.trim();
+        if (sub.startsWith("/")) sub = sub.substring(1);
+        if (sub.endsWith("/")) sub = sub.slice(0, -1);
+        return sub ? "Anh/" + sub + "/" : "Anh/";
+      }
+
+      function getSettingsBaseFolder() {
+        let sub = document.getElementById("cfg-subfolder").value.trim();
+        if (sub.startsWith("/")) sub = sub.substring(1);
+        if (sub.endsWith("/")) sub = sub.slice(0, -1);
+        return sub ? "Anh/" + sub + "/" : "Anh/";
+      }
+
+      // ---------- SỰ KIỆN KÉO THẢ MEDIA SẢN PHẨM ---------- //
+      const mainImageInput = document.getElementById("form-prod-image");
+      mainImageInput.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        mainImageInput.classList.add(
+          "ring-2",
+          "ring-indigo-500",
+          "bg-indigo-50",
+        );
+      });
+      mainImageInput.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        mainImageInput.classList.remove(
+          "ring-2",
+          "ring-indigo-500",
+          "bg-indigo-50",
+        );
+      });
+      mainImageInput.addEventListener("drop", (e) => {
+        e.preventDefault();
+        mainImageInput.classList.remove(
+          "ring-2",
+          "ring-indigo-500",
+          "bg-indigo-50",
+        );
+        if (e.dataTransfer.files.length > 0)
+          mainImageInput.value = getBaseFolder() + e.dataTransfer.files[0].name;
+      });
+
+      const dropZone = document.getElementById("media-drop-zone");
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("border-indigo-500", "bg-indigo-100");
+      });
+      dropZone.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-indigo-500", "bg-indigo-100");
+      });
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-indigo-500", "bg-indigo-100");
+        if (e.dataTransfer.files.length > 0) {
+          let baseFolder = getBaseFolder();
+          Array.from(e.dataTransfer.files).forEach((file) =>
+            activeMediaList.push(baseFolder + file.name),
+          );
+          renderMediaList();
+        }
+      });
+
+      // ---------- SỰ KIỆN KÉO THẢ MEDIA CẤU HÌNH ---------- //
+      const logoInput = document.getElementById("cfg-logo");
+      logoInput.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        logoInput.classList.add("ring-2", "ring-indigo-500", "bg-white");
+      });
+      logoInput.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        logoInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+      });
+      logoInput.addEventListener("drop", (e) => {
+        e.preventDefault();
+        logoInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+        if (e.dataTransfer.files.length > 0) {
+          logoInput.value =
+            getSettingsBaseFolder() + e.dataTransfer.files[0].name;
+          updateLiveSettings();
+        }
+      });
+
+      const bannerInput = document.getElementById("cfg-banners");
+      bannerInput.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        bannerInput.classList.add("ring-2", "ring-indigo-500", "bg-white");
+      });
+      bannerInput.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        bannerInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+      });
+      bannerInput.addEventListener("drop", (e) => {
+        e.preventDefault();
+        bannerInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+        if (e.dataTransfer.files.length > 0) {
+          let current = bannerInput.value ? bannerInput.value + "\n" : "";
+          let baseFolder = getSettingsBaseFolder();
+          const additions = Array.from(e.dataTransfer.files)
+            .map((f) => baseFolder + f.name)
+            .join("\n");
+          bannerInput.value = current + additions;
+          updateLiveSettings();
+        }
+      });
+
+      const policyInput = document.getElementById("cfg-policy");
+      policyInput.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        policyInput.classList.add("ring-2", "ring-indigo-500", "bg-white");
+      });
+      policyInput.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        policyInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+      });
+      policyInput.addEventListener("drop", (e) => {
+        e.preventDefault();
+        policyInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+        if (e.dataTransfer.files.length > 0) {
+          policyInput.value =
+            getSettingsBaseFolder() + e.dataTransfer.files[0].name;
+          updateLiveSettings();
+        }
+      });
+
+      const welcomeInput = document.getElementById("cfg-welcome");
+      welcomeInput.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        welcomeInput.classList.add("ring-2", "ring-indigo-500", "bg-white");
+      });
+      welcomeInput.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        welcomeInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+      });
+      welcomeInput.addEventListener("drop", (e) => {
+        e.preventDefault();
+        welcomeInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+        if (e.dataTransfer.files.length > 0) {
+          welcomeInput.value =
+            getSettingsBaseFolder() + e.dataTransfer.files[0].name;
+          updateLiveSettings();
+        }
+      });
+
+      const promoVideoInput = document.getElementById("cfg-promo-video");
+      promoVideoInput.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        promoVideoInput.classList.add("ring-2", "ring-indigo-500", "bg-white");
+      });
+      promoVideoInput.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        promoVideoInput.classList.remove(
+          "ring-2",
+          "ring-indigo-500",
+          "bg-white",
+        );
+      });
+      promoVideoInput.addEventListener("drop", (e) => {
+        e.preventDefault();
+        promoVideoInput.classList.remove(
+          "ring-2",
+          "ring-indigo-500",
+          "bg-white",
+        );
+        if (e.dataTransfer.files.length > 0) {
+          promoVideoInput.value =
+            getSettingsBaseFolder() + e.dataTransfer.files[0].name;
+          updateLiveSettings();
+        }
+      });
+
+      const patternLightInput = document.getElementById("cfg-pattern-light");
+      patternLightInput.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        patternLightInput.classList.add("ring-2", "ring-indigo-500", "bg-white");
+      });
+      patternLightInput.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        patternLightInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+      });
+      patternLightInput.addEventListener("drop", (e) => {
+        e.preventDefault();
+        patternLightInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+        if (e.dataTransfer.files.length > 0) {
+          patternLightInput.value =
+            getSettingsBaseFolder() + e.dataTransfer.files[0].name;
+          updateLiveSettings();
+        }
+      });
+
+      const patternDarkInput = document.getElementById("cfg-pattern-dark");
+      patternDarkInput.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        patternDarkInput.classList.add("ring-2", "ring-indigo-500", "bg-white");
+      });
+      patternDarkInput.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        patternDarkInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+      });
+      patternDarkInput.addEventListener("drop", (e) => {
+        e.preventDefault();
+        patternDarkInput.classList.remove("ring-2", "ring-indigo-500", "bg-white");
+        if (e.dataTransfer.files.length > 0) {
+          patternDarkInput.value =
+            getSettingsBaseFolder() + e.dataTransfer.files[0].name;
+          updateLiveSettings();
+        }
+      });
+
+      // --------------------------------------------- //
+
+      window.openCategoryModal = function (id = "", name = "") {
+        document.getElementById("form-cat-id").value = id;
+        document.getElementById("form-cat-name").value = name;
+        document.getElementById("cat-modal-title").textContent = id
+          ? "Chỉnh Sửa Chủ Đề"
+          : "Thêm Chủ Đề Mới";
+
+        const parentSelect = document.getElementById("form-cat-parent");
+        parentSelect.innerHTML = '<option value="">-- Danh mục gốc --</option>';
+
+        let currentParentId = "";
+        if (id) {
+          const existing = storeData.categories.find((c) => c.id === id);
+          currentParentId = existing ? existing.parentId || "" : "";
+        }
+
+        storeData.categories.forEach((c) => {
+          if (!c.parentId && c.id !== id) {
+            let selected = currentParentId === c.id ? "selected" : "";
+            parentSelect.innerHTML += `<option value="${c.id}" ${selected}>${c.name}</option>`;
+          }
+        });
+
+        openModalAnim("cat-modal");
+      };
+
+      window.saveCategory = function () {
+        const id = document.getElementById("form-cat-id").value;
+        const name = document.getElementById("form-cat-name").value.trim();
+        const parentId =
+          document.getElementById("form-cat-parent").value || null;
+        if (!name) return;
+        if (id) {
+          let cat = storeData.categories.find((c) => c.id === id);
+          if (cat) {
+            cat.name = name;
+            cat.parentId = parentId;
+          }
+        } else {
+          storeData.categories.push({
+            id: "cat-" + Date.now(),
+            name: name,
+            parentId: parentId,
+          });
+        }
+        renderAdminCategories();
+        renderAdminProducts();
+        updateCategoryDropdown();
+        closeModal("cat-modal");
+        backupToLocal();
+      };
+
+      window.deleteCategory = function (id) {
+        if (confirm("Bạn có chắc chắn muốn xoá chủ đề này?")) {
+          storeData.categories = storeData.categories.filter(
+            (c) => c.id !== id,
+          );
+          storeData.categories.forEach((c) => {
+            if (c.parentId === id) c.parentId = null;
+          });
+          renderAdminCategories();
+          renderAdminProducts();
+          updateCategoryDropdown();
+          backupToLocal();
+        }
+      };
+
+      window.openProductModal = function (id = "") {
+        updateCategoryDropdown();
+        if (!storeData.categories || storeData.categories.length === 0) {
+          alert("Vui lòng tạo chủ đề trước!");
+          return;
+        }
+        document.getElementById("form-prod-id").value = id;
+        document.getElementById("prod-modal-title").textContent = id
+          ? "Chỉnh Sửa Sản Phẩm"
+          : "Thêm Sản Phẩm Mới";
+        document.getElementById("form-prod-subfolder").value = "";
+
+        if (id) {
+          const p = storeData.products.find((prod) => prod.id === id);
+          if (p) {
+            document.getElementById("form-prod-category").value =
+              p.categoryId || "";
+            document.getElementById("form-prod-name").value = p.name || "";
+            document.getElementById("form-prod-price").value = p.price || "";
+            document.getElementById("form-prod-status").value =
+              p.status || "available";
+            document.getElementById("form-prod-badge").value = p.badge || "";
+            document.getElementById("form-prod-image").value =
+              p.mainImage || "";
+            document.getElementById("form-prod-specs").value = p.specs || "";
+            document.getElementById("form-prod-reference").value =
+              p.referenceLink || ""; // Tải link tham khảo
+            document.getElementById("form-prod-policy").value =
+              p.purchasePolicy || "";
+            document.getElementById("form-prod-review").value = p.review || "";
+            activeMediaList = p.mediaUrls
+              ? p.mediaUrls
+                  .split("\n")
+                  .map((s) => s.trim())
+                  .filter((s) => s.length > 0)
+              : [];
+          }
+        } else {
+          [
+            "name",
+            "price",
+            "image",
+            "specs",
+            "reference",
+            "review",
+            "policy",
+            "badge",
+          ].forEach(
+            (f) => (document.getElementById("form-prod-" + f).value = ""),
+          );
+          document.getElementById("form-prod-status").value = "available";
+          activeMediaList = [];
+        }
+        renderMediaList();
+        openModalAnim("prod-modal");
+      };
+
+      window.saveProduct = function () {
+        const id = document.getElementById("form-prod-id").value;
+        const categoryId = document.getElementById("form-prod-category").value;
+        const name = document.getElementById("form-prod-name").value.trim();
+        if (!name || !categoryId) {
+          alert("Vui lòng điền tên và chọn chủ đề!");
+          return;
+        }
+        if (!storeData.products) storeData.products = [];
+
+        const rawMainImage = document.getElementById("form-prod-image").value.trim();
+        const cleanedMainImage = rawMainImage.replace(/\\/g, '/');
+        const cleanedMediaList = activeMediaList.map(url => url.trim().replace(/\\/g, '/')).filter(url => url.length > 0);
+
+        const pData = {
+          id: id || "prod-" + Date.now(),
+          categoryId,
+          name,
+          price: document.getElementById("form-prod-price").value.trim(),
+          status: document.getElementById("form-prod-status").value,
+          badge: document.getElementById("form-prod-badge").value,
+          mainImage: cleanedMainImage,
+          mediaUrls: cleanedMediaList.join("\n"),
+          specs: document.getElementById("form-prod-specs").value.trim(),
+          referenceLink: document
+            .getElementById("form-prod-reference")
+            .value.trim(),
+          purchasePolicy: document
+            .getElementById("form-prod-policy")
+            .value.trim(),
+          review: document.getElementById("form-prod-review").value.trim(),
+        };
+
+        if (id) {
+          let idx = storeData.products.findIndex((p) => p.id === id);
+          if (idx !== -1) storeData.products[idx] = pData;
+        } else {
+          storeData.products.push(pData);
+        }
+
+        renderAdminProducts();
+        closeModal("prod-modal");
+        backupToLocal();
+      };
+
+      window.duplicateProduct = function (id) {
+        const p = storeData.products.find((prod) => prod.id === id);
+        if (p) {
+          const clonedProduct = JSON.parse(JSON.stringify(p));
+          clonedProduct.id = "prod-" + Date.now();
+          clonedProduct.name = p.name + " (Copy)";
+          storeData.products.push(clonedProduct);
+          renderAdminProducts();
+          backupToLocal();
+        }
+      };
+
+      window.deleteProduct = function (id) {
+        if (confirm("Bạn có chắc chắn muốn xoá sản phẩm này?")) {
+          storeData.products = storeData.products.filter((p) => p.id !== id);
+          renderAdminProducts();
+          backupToLocal();
+        }
+      };
+
+      window.triggerExportData = async function () {
+        updateLiveSettings();
+        const fileString = `// File chứa toàn bộ dữ liệu của Tạp Hoá Tech Lỏ\nwindow.storeData = ${JSON.stringify(storeData, null, 4)};\n`;
+
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: "data.js",
+              types: [
+                {
+                  description: "JavaScript File",
+                  accept: { "text/javascript": [".js"] },
+                },
+              ],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(fileString);
+            await writable.close();
+            localStorage.removeItem("techStoreBackup");
+            return;
+          } catch (err) {
+            // Cancelled or error
+            if (err.name !== "AbortError") {
+              console.error(err);
+              alert("Không thể lưu file: " + err.message);
+            }
+            return;
+          }
+        }
+
+        const blob = new Blob([fileString], {
+          type: "text/javascript;charset=utf-8",
+        });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "data.js";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        localStorage.removeItem("techStoreBackup");
+      };
+
+      function openModalAnim(modalId) {
+        const modal = document.getElementById(modalId);
+        const content = document.getElementById(modalId + "-content");
+        modal.classList.replace("hidden", "flex");
+        setTimeout(() => {
+          content.classList.replace("scale-95", "scale-100");
+          content.classList.replace("opacity-0", "opacity-100");
+        }, 20);
+      }
+
+      window.closeModal = function (modalId) {
+        const modal = document.getElementById(modalId);
+        const content = document.getElementById(modalId + "-content");
+        content.classList.replace("scale-100", "scale-95");
+        content.classList.replace("opacity-100", "opacity-0");
+        setTimeout(() => modal.classList.replace("flex", "hidden"), 150);
+      };
+    </script>
+  </body>
+</html>
